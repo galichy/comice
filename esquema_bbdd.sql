@@ -4,10 +4,7 @@
 -- MySQL 8 / MariaDB 10.4+
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS comunidad_ceuta
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
-
-USE comunidad_ceuta;
+-- (La base de datos ya debe existir y estar seleccionada: en hosting compartido no se puede crear desde SQL.)
 
 -- =====================================================================
 -- USUARIOS DE LA APLICACIÓN Y ROLES
