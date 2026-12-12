@@ -1,0 +1,372 @@
+-- =====================================================================
+-- Esquema inicial de base de datos
+-- Comunidad Israelita de Ceuta - App de gestión
+-- MySQL 8 / MariaDB 10.4+
+-- =====================================================================
+
+CREATE DATABASE IF NOT EXISTS comunidad_ceuta
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+
+USE comunidad_ceuta;
+
+-- =====================================================================
+-- USUARIOS DE LA APLICACIÓN Y ROLES
+-- =====================================================================
+
+CREATE TABLE roles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(50) NOT NULL UNIQUE,      -- ej: 'administrador', 'tesorero', 'consulta'
+  descripcion VARCHAR(255)
+) ENGINE=InnoDB;
+
+CREATE TABLE usuarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  rol_id INT NOT NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  ultimo_acceso DATETIME NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (rol_id) REFERENCES roles(id)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- SOCIOS / MIEMBROS DE LA COMUNIDAD
+-- =====================================================================
+
+CREATE TABLE socios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  numero_socio VARCHAR(20) UNIQUE,          -- código interno si lo usáis
+  nombre VARCHAR(100) NOT NULL,
+  apellidos VARCHAR(150) NOT NULL,
+  dni_nie VARCHAR(20),
+  direccion VARCHAR(255),
+  telefono_movil VARCHAR(20) NOT NULL,      -- imprescindible para WhatsApp
+  email VARCHAR(150),
+  tratamiento ENUM('Sr.','Sra.') NULL,       -- para generar saludos personalizados ("Estimado Sr./Sra.")
+  fecha_nacimiento DATE,
+  fecha_alta DATE NOT NULL,
+  fecha_baja DATE NULL,
+  estado ENUM('alta','baja') NOT NULL DEFAULT 'alta',
+  observaciones TEXT,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE INDEX idx_socios_estado ON socios(estado);
+CREATE INDEX idx_socios_telefono ON socios(telefono_movil);
+
+-- Cuentas bancarias del socio (para domiciliación de recibos)
+CREATE TABLE cuentas_bancarias_socio (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  socio_id INT NOT NULL,
+  iban VARCHAR(34) NOT NULL,
+  titular VARCHAR(150),                     -- si es distinto al socio
+  activa BOOLEAN NOT NULL DEFAULT TRUE,
+  mandato_sepa VARCHAR(50),                 -- referencia de mandato SEPA si aplica
+  fecha_alta DATE NOT NULL DEFAULT (CURRENT_DATE),
+  FOREIGN KEY (socio_id) REFERENCES socios(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- BANCOS Y CAJAS (banco1, banco2, efectivo1, efectivo2, ...)
+-- =====================================================================
+
+CREATE TABLE bancos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,             -- ej: 'CaixaBank', 'Santander'
+  iban_comunidad VARCHAR(34),                -- cuenta de la comunidad en ese banco
+  observaciones VARCHAR(255)
+) ENGINE=InnoDB;
+
+CREATE TABLE cajas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,             -- ej: 'Banco 1', 'Caja efectivo 1'
+  tipo ENUM('banco','efectivo') NOT NULL,
+  banco_id INT NULL,                        -- solo si tipo='banco'
+  saldo_actual DECIMAL(12,2) NOT NULL DEFAULT 0,
+  activa BOOLEAN NOT NULL DEFAULT TRUE,
+  FOREIGN KEY (banco_id) REFERENCES bancos(id)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- MOVIMIENTOS (entradas/salidas por caja)
+-- =====================================================================
+
+CREATE TABLE categorias_movimiento (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,             -- ej: 'Cuota socio', 'Donativo', 'Suministros', 'Mantenimiento'
+  tipo ENUM('entrada','salida') NOT NULL,
+  plantilla_concepto VARCHAR(255) NULL      -- texto inicial sugerido para el concepto, ej: 'Donativo de '
+) ENGINE=InnoDB;
+
+CREATE TABLE movimientos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  caja_id INT NOT NULL,
+  tipo ENUM('entrada','salida') NOT NULL,
+  categoria_id INT NULL,
+  socio_id INT NULL,                        -- si el movimiento está ligado a un socio (ej. cuota)
+  concepto VARCHAR(255) NOT NULL,
+  importe DECIMAL(12,2) NOT NULL,
+  fecha DATE NOT NULL,
+  justificante_path VARCHAR(255),           -- ruta a archivo adjunto si existe
+  usuario_id INT NOT NULL,                  -- quién registró el movimiento
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (caja_id) REFERENCES cajas(id),
+  FOREIGN KEY (categoria_id) REFERENCES categorias_movimiento(id),
+  FOREIGN KEY (socio_id) REFERENCES socios(id),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE INDEX idx_movimientos_fecha ON movimientos(fecha);
+CREATE INDEX idx_movimientos_caja ON movimientos(caja_id);
+
+-- =====================================================================
+-- RECIBOS / CUOTAS (para el envío por WhatsApp/email)
+-- =====================================================================
+
+CREATE TABLE recibos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  socio_id INT NOT NULL,
+  periodo VARCHAR(20) NOT NULL,             -- ej: '2026-08' o 'Anual 2026'
+  importe DECIMAL(12,2) NOT NULL,
+  estado ENUM('pendiente','enviado','cobrado','impagado') NOT NULL DEFAULT 'pendiente',
+  fecha_emision DATE NOT NULL,
+  fecha_envio DATETIME NULL,
+  canal_envio ENUM('whatsapp','email','ambos') NULL,
+  movimiento_id INT NULL,                   -- se vincula cuando se cobra
+  pdf_path VARCHAR(255),
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (socio_id) REFERENCES socios(id),
+  FOREIGN KEY (movimiento_id) REFERENCES movimientos(id)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- INFORMES PERIÓDICOS A RESPONSABLES
+-- =====================================================================
+
+CREATE TABLE informes_config (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(150) NOT NULL,             -- ej: 'Informe mensual de tesorería'
+  tipo ENUM('tesoreria','socios','personalizado') NOT NULL,
+  periodicidad ENUM('semanal','mensual','trimestral','anual') NOT NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  ultima_generacion DATETIME NULL,
+  proxima_generacion DATE NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE informes_destinatarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  informe_id INT NOT NULL,
+  nombre VARCHAR(100) NOT NULL,
+  email VARCHAR(150),
+  telefono_movil VARCHAR(20),
+  FOREIGN KEY (informe_id) REFERENCES informes_config(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- CALENDARIO HEBREO: SHABAT, ANIVERSARIOS (NAJALOT/HILULOT) Y FESTIVIDADES
+-- Los cálculos de fechas hebreas (conversión a gregoriano, horarios de
+-- Shabat, festividades) se obtienen de la API pública de Hebcal
+-- (https://www.hebcal.com/home/195/hebcal-rest-api). Estas tablas
+-- guardan la configuración y el resultado ya calculado para cada año,
+-- de modo que el cron diario solo consulta lo que falta y no duplica envíos.
+-- =====================================================================
+
+-- Configuración general de la comunidad (fila única, id=1)
+CREATE TABLE config_comunidad (
+  id INT PRIMARY KEY DEFAULT 1,
+  latitud DECIMAL(9,6) NOT NULL,            -- coordenadas de Ceuta
+  longitud DECIMAL(9,6) NOT NULL,
+  minutos_antelacion_velas INT NOT NULL DEFAULT 30,  -- minutos antes de puesta de sol
+  hora_envio_recordatorio_shabat TIME NOT NULL DEFAULT '10:00:00',
+  dia_envio_recordatorio_shabat ENUM('domingo','lunes','martes','miercoles','jueves','viernes') NOT NULL DEFAULT 'jueves',
+  CONSTRAINT chk_config_singleton CHECK (id = 1)
+) ENGINE=InnoDB;
+
+-- Aniversarios por fecha hebrea: cubre tanto Najalot (personales) como
+-- Hilulot (comunitarias, ej. un rabino o personaje relevante). El evento en
+-- sí (fecha hebrea + nombre) es independiente de quién quiere ser avisado:
+-- una Najala puede tener varios destinatarios (hijos, viuda, sobrino...),
+-- cada uno con su propio parentesco. Ver tabla aniversario_destinatarios.
+CREATE TABLE aniversarios_hebreos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  alcance ENUM('personal','comunitaria') NOT NULL DEFAULT 'personal',
+  nombre VARCHAR(150) NOT NULL,             -- nombre del familiar (Najala) o del rabino/personaje (Hilula)
+  tratamiento_familiar ENUM('Sr.','Sra.') NULL, -- sexo del fallecido, para "el Sr." / "la Sra." en el mensaje
+  dia_hebreo TINYINT NOT NULL,              -- 1-30
+  mes_hebreo ENUM('Nisan','Iyar','Sivan','Tamuz','Av','Elul',
+                   'Tishrei','Jeshvan','Kislev','Tevet','Shevat',
+                   'Adar','Adar I','Adar II') NOT NULL,
+  dias_antelacion INT NOT NULL DEFAULT 7,   -- con cuántos días de aviso previo
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  observaciones VARCHAR(255),
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Destinatarios de una Najala personal (varios socios pueden recordar al
+-- mismo familiar, cada uno con su propio parentesco). No se usa para
+-- Hilulot comunitarias, ya que estas se envían a todos los socios activos.
+CREATE TABLE aniversario_destinatarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  aniversario_id INT NOT NULL,
+  socio_id INT NOT NULL,
+  parentesco VARCHAR(50),                   -- ej: 'hijo', 'esposa', 'sobrino' (relativo a esta persona, no al evento)
+  FOREIGN KEY (aniversario_id) REFERENCES aniversarios_hebreos(id) ON DELETE CASCADE,
+  FOREIGN KEY (socio_id) REFERENCES socios(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_aniversario_socio (aniversario_id, socio_id)
+) ENGINE=InnoDB;
+
+-- Catálogo de festividades que la comunidad quiere recordar (activables/desactivables)
+CREATE TABLE festividades_config (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,             -- ej: 'Rosh Hashaná', 'Pésaj', 'Rosh Jodesh'
+  hebcal_event_key VARCHAR(100),            -- identificador usado por la API de Hebcal
+  es_mensual BOOLEAN NOT NULL DEFAULT FALSE, -- true para Rosh Jodesh (se repite cada mes hebreo)
+  dias_antelacion INT NOT NULL DEFAULT 3,
+  activo BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+
+-- Resultado calculado (cache) de próximas fechas: najalot y festividades ya
+-- convertidas a fecha gregoriana para el año en curso, para no repetir envíos
+CREATE TABLE ocurrencias_recordatorio (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tipo ENUM('aniversario','festividad','shabat') NOT NULL,  -- 'aniversario' cubre Najala e Hilula
+  aniversario_id INT NULL,
+  festividad_id INT NULL,
+  anio INT NOT NULL,
+  fecha_gregoriana DATE NOT NULL,           -- fecha del evento en sí
+  fecha_envio_aviso DATE NOT NULL,          -- fecha_gregoriana - dias_antelacion
+  enviado BOOLEAN NOT NULL DEFAULT FALSE,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (aniversario_id) REFERENCES aniversarios_hebreos(id) ON DELETE CASCADE,
+  FOREIGN KEY (festividad_id) REFERENCES festividades_config(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE INDEX idx_ocurrencias_fecha_envio ON ocurrencias_recordatorio(fecha_envio_aviso, enviado);
+
+-- Log de envíos (WhatsApp/email) para trazabilidad y reintentos.
+-- Va aquí (y no junto a recibos) porque necesita referenciar
+-- ocurrencias_recordatorio, que se define más arriba en este bloque.
+CREATE TABLE envios_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tipo ENUM('recibo','informe','shabat','najala','hilula','festividad') NOT NULL,
+  recibo_id INT NULL,
+  informe_id INT NULL,
+  ocurrencia_id INT NULL,                   -- para shabat/najala/festividad, ver ocurrencias_recordatorio
+  socio_id INT NULL,
+  destinatario VARCHAR(150) NOT NULL,       -- teléfono o email usado
+  canal ENUM('whatsapp','email') NOT NULL,
+  mensaje_enviado MEDIUMTEXT,                -- texto final ya con los placeholders sustituidos
+  estado ENUM('pendiente','enviado','entregado','leido','fallido') NOT NULL DEFAULT 'pendiente',
+  mensaje_error TEXT,
+  intentos INT NOT NULL DEFAULT 0,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (recibo_id) REFERENCES recibos(id),
+  FOREIGN KEY (informe_id) REFERENCES informes_config(id),
+  FOREIGN KEY (ocurrencia_id) REFERENCES ocurrencias_recordatorio(id),
+  FOREIGN KEY (socio_id) REFERENCES socios(id)
+) ENGINE=InnoDB;
+
+-- Plantillas de mensaje editables desde la aplicación (sin tocar código).
+-- Cada plantilla usa placeholders tipo {{campo}} que la app rellena según
+-- el tipo de envío. Placeholders disponibles por tipo:
+--   aniversario (Najala personal): {{tratamiento}}, {{apellidos_socio}},
+--     {{parentesco}}, {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
+--   aniversario (Hilula comunitaria): {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
+--   festividad: {{nombre_festividad}}, {{fecha_gregoriana}}
+--   shabat: {{fecha_gregoriana}}, {{hora_entrada}}, {{hora_salida}}
+--   recibo: {{tratamiento}}, {{apellidos_socio}}, {{importe}}, {{periodo}}
+CREATE TABLE plantillas_mensaje (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tipo ENUM('najala','hilula','festividad','shabat','recibo','informe') NOT NULL,
+  canal ENUM('whatsapp','email','ambos') NOT NULL DEFAULT 'ambos',
+  asunto VARCHAR(200),                      -- solo aplica a email
+  cuerpo MEDIUMTEXT NOT NULL,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- MEMORIA ANUAL (Ciudad Autónoma)
+-- Estructura provisional: se ajustará cuando definamos el formato exacto
+-- exigido por la Ciudad Autónoma. De momento guardamos por secciones
+-- flexibles para poder adaptarlo sin cambiar el esquema.
+-- =====================================================================
+
+CREATE TABLE memoria_anual (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ejercicio YEAR NOT NULL,
+  estado ENUM('borrador','enviada') NOT NULL DEFAULT 'borrador',
+  fecha_envio DATE NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE memoria_anual_secciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  memoria_id INT NOT NULL,
+  titulo_seccion VARCHAR(150) NOT NULL,     -- ej: 'Actividades realizadas', 'Balance económico'
+  orden INT NOT NULL DEFAULT 0,
+  contenido MEDIUMTEXT,                     -- texto libre o JSON con datos estructurados
+  FOREIGN KEY (memoria_id) REFERENCES memoria_anual(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- DATOS INICIALES (seed mínimo para empezar a trabajar)
+-- =====================================================================
+
+INSERT INTO roles (nombre, descripcion) VALUES
+  ('administrador', 'Acceso total a la aplicación'),
+  ('tesorero', 'Gestión de bancos, cajas y movimientos'),
+  ('secretaria', 'Gestión de socios'),
+  ('consulta', 'Solo lectura de informes');
+
+INSERT INTO categorias_movimiento (nombre, tipo, plantilla_concepto) VALUES
+  ('Cuota socio', 'entrada', 'Cuota de '),
+  ('Donativo', 'entrada', 'Donativo de '),
+  ('Suministros', 'salida', 'Suministros - '),
+  ('Mantenimiento', 'salida', 'Mantenimiento - '),
+  ('Otros', 'salida', '');
+
+-- Coordenadas aproximadas de Ceuta (ajustar si se dispone de coordenadas exactas de la sinagoga)
+INSERT INTO config_comunidad (id, latitud, longitud, minutos_antelacion_velas) VALUES
+  (1, 35.888700, -5.316400, 30);
+
+-- Festividades habituales, listas para activar/desactivar y ajustar antelación
+INSERT INTO festividades_config (nombre, hebcal_event_key, es_mensual, dias_antelacion, activo) VALUES
+  ('Rosh Jodesh', 'roshChodesh', TRUE, 2, TRUE),
+  ('Rosh Hashaná', 'roshHashana', FALSE, 5, TRUE),
+  ('Iom Kipur', 'yomKippur', FALSE, 5, TRUE),
+  ('Sucot', 'sukkot', FALSE, 3, TRUE),
+  ('Simjat Torá', 'simchatTorah', FALSE, 2, TRUE),
+  ('Januká', 'chanukah', FALSE, 3, TRUE),
+  ('Purim', 'purim', FALSE, 3, TRUE),
+  ('Pésaj', 'pesach', FALSE, 5, TRUE),
+  ('Shavuot', 'shavuot', FALSE, 3, TRUE);
+
+-- Plantilla de Najala personal (aportada por la comunidad)
+INSERT INTO plantillas_mensaje (tipo, canal, cuerpo) VALUES
+  ('najala', 'ambos',
+'Estimado {{tratamiento}} {{apellidos_socio}}, le recordamos que la Najalá de su {{parentesco}}, {{tratamiento_familiar}} {{nombre_familiar}} tendrá lugar el próximo {{fecha_hebrea}} - {{fecha_gregoriana}}.
+La comunidad está a su disposición si desea no solo asistir a los oficios del día y el shabbat previo, sino también para cualquier contribución en memoria de su {{parentesco}} o la organización de la Seudá Shelishit o un kiddush conmemorativo.
+Le deseamos shabbat shalom y Kol tuv');
+
+INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
+('hilula', 'ambos', 'Recordatorio de Hilula',
+'Estimados socios, les recordamos que la Hilula de {{tratamiento_familiar}} {{nombre_familiar}} tendrá lugar el próximo {{fecha_hebrea}} - {{fecha_gregoriana}}.
+La comunidad organizará los actos conmemorativos oportunos; les mantendremos informados de los detalles.
+Shabbat Shalom y Kol Tuv.');
+
+INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
+('festividad', 'ambos', 'Recordatorio de festividad',
+'Estimados socios, les recordamos que {{nombre_festividad}} comienza el {{fecha_gregoriana}}.
+Les deseamos una festividad muy feliz.
+Kol Tuv.');
+
+INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
+('shabat', 'ambos', 'Horario de Shabat',
+'Estimados socios, les recordamos el horario de Shabat de esta semana ({{fecha_gregoriana}}).
+Les esperamos en la sinagoga.
+Shabbat Shalom.');

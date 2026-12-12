@@ -1,0 +1,44 @@
+<?php use App\Core\Url; ?>
+<h1>Socios</h1>
+
+<p>
+    <a href="<?= Url::to('/socios/crear') ?>" class="btn">+ Nuevo socio</a>
+    &nbsp;
+    <a href="<?= Url::to('/socios') ?>">Todos</a> |
+    <a href="<?= Url::to('/socios?estado=alta') ?>">Altas</a> |
+    <a href="<?= Url::to('/socios?estado=baja') ?>">Bajas</a>
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Teléfono móvil</th>
+            <th>Email</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php if (empty($socios)): ?>
+            <tr><td colspan="5">No hay socios registrados todavía.</td></tr>
+        <?php endif; ?>
+
+        <?php foreach ($socios as $socio): ?>
+            <tr>
+                <td><?= htmlspecialchars($socio['apellidos'] . ', ' . $socio['nombre']) ?></td>
+                <td><?= htmlspecialchars($socio['telefono_movil']) ?></td>
+                <td><?= htmlspecialchars($socio['email'] ?? '') ?></td>
+                <td><?= htmlspecialchars($socio['estado']) ?></td>
+                <td>
+                    <a href="<?= Url::to('/socios/editar/' . $socio['id']) ?>">Editar</a>
+                    <?php if ($socio['estado'] === 'alta'): ?>
+                        &nbsp;|&nbsp;
+                        <a href="<?= Url::to('/socios/baja/' . $socio['id']) ?>"
+                           onclick="return confirm('¿Dar de baja a este socio?')">Dar de baja</a>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>

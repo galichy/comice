@@ -1,0 +1,11 @@
+# Renombra este archivo a ".htaccess" y colócalo en la RAÍZ de public_html
+# SOLO si tu hosting no te permite configurar el "document root" apuntando
+# directamente a la carpeta /public de este proyecto (en cPanel normalmente
+# sí se puede, en "Dominios" > editar el dominio > Document Root).
+#
+# Con este .htaccess, aunque el dominio apunte a public_html, todo el
+# tráfico se redirige internamente a la carpeta public/ del proyecto.
+
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ /public/$1 [L]

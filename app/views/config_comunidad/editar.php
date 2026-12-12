@@ -1,0 +1,40 @@
+<?php use App\Core\Url; ?>
+<h1>Configuración del calendario hebreo</h1>
+
+<?php if (!empty($guardado)): ?>
+    <div style="background:#e2f7e2; border:1px solid #2a7; padding:10px; border-radius:4px; margin-bottom:16px;">Guardado correctamente.</div>
+<?php endif; ?>
+
+<?php if (!empty($errores)): ?>
+    <div class="alerta-error">
+        <ul><?php foreach ($errores as $e): ?><li><?= htmlspecialchars($e) ?></li><?php endforeach; ?></ul>
+    </div>
+<?php endif; ?>
+
+<form class="formulario" method="POST" action="<?= Url::to('/config-comunidad') ?>">
+    <label>Latitud (coordenadas de Ceuta) *</label>
+    <input type="text" name="latitud" value="<?= htmlspecialchars($config['latitud'] ?? '') ?>" required>
+
+    <label>Longitud *</label>
+    <input type="text" name="longitud" value="<?= htmlspecialchars($config['longitud'] ?? '') ?>" required>
+
+    <label>Minutos de antelación para el encendido de velas *</label>
+    <input type="number" name="minutos_antelacion_velas" value="<?= htmlspecialchars($config['minutos_antelacion_velas'] ?? '30') ?>" required>
+    <p style="color:#777; font-size: 12px;">Minutos antes de la puesta de sol en que se enciende habitualmente. Suele ser entre 18 y 40 minutos.</p>
+
+    <label>Día de la semana para enviar el recordatorio de Shabat *</label>
+    <select name="dia_envio_recordatorio_shabat" required>
+        <?php foreach (['domingo','lunes','martes','miercoles','jueves','viernes'] as $dia): ?>
+            <option value="<?= $dia ?>" <?= ($config['dia_envio_recordatorio_shabat'] ?? '') === $dia ? 'selected' : '' ?>>
+                <?= ucfirst($dia) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+    <p style="color:#777; font-size: 12px;">Ej: si eliges "jueves", el aviso del Shabat del viernes se enviará ese jueves.</p>
+
+    <label>Hora de envío del recordatorio de Shabat</label>
+    <input type="time" name="hora_envio_recordatorio_shabat" value="<?= htmlspecialchars(substr($config['hora_envio_recordatorio_shabat'] ?? '10:00:00', 0, 5)) ?>">
+    <p style="color:#777; font-size: 12px;">Nota: el cron se ejecuta una vez al día (normalmente por la mañana); este campo queda guardado para cuando se afine la hora exacta del envío.</p>
+
+    <button type="submit" class="btn">Guardar</button>
+</form>

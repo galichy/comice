@@ -1,0 +1,11 @@
+RewriteEngine On
+
+# Si el archivo o carpeta solicitado existe físicamente (ej. una imagen o CSS), servirlo directamente
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Cualquier otra petición pasa por el front controller
+RewriteRule ^ index.php [L]
+
+# Evitar que se liste el contenido de carpetas
+Options -Indexes

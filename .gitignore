@@ -1,0 +1,9 @@
+# Credenciales reales: nunca al repositorio
+app/config/config.php
+# Datos subidos y logs (viven solo en el servidor)
+storage/justificantes/*
+storage/logs/*
+!storage/justificantes/.gitkeep
+!storage/logs/.gitkeep
+*.log
+.env
