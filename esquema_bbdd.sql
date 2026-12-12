@@ -4,6 +4,8 @@
 -- MySQL 8 / MariaDB 10.4+
 -- =====================================================================
 
+SET NAMES utf8mb4;
+
 -- (La base de datos ya debe existir y estar seleccionada: en hosting compartido no se puede crear desde SQL.)
 
 -- =====================================================================
@@ -218,10 +220,15 @@ CREATE TABLE aniversario_destinatarios (
 -- Catálogo de festividades que la comunidad quiere recordar (activables/desactivables)
 CREATE TABLE festividades_config (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(100) NOT NULL,             -- ej: 'Rosh Hashaná', 'Pésaj', 'Rosh Jodesh'
-  hebcal_event_key VARCHAR(100),            -- identificador usado por la API de Hebcal
+  nombre VARCHAR(100) NOT NULL,             -- ej: 'Rosh Hashaná', 'Ayuno de Ester', 'Asamblea general'
+  tipo ENUM('festividad','ayuno','local') NOT NULL DEFAULT 'festividad',
+  hebcal_event_key VARCHAR(100),            -- identificador usado por la API de Hebcal (vacío en recordatorios propios)
   es_mensual BOOLEAN NOT NULL DEFAULT FALSE, -- true para Rosh Jodesh (se repite cada mes hebreo)
+  dia_hebreo TINYINT NULL,                  -- fecha hebrea fija anual (recordatorios propios y respaldo de ayunos)
+  mes_hebreo ENUM('Nisan','Iyar','Sivan','Tamuz','Av','Elul','Tishrei','Jeshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II') NULL,
+  fecha_unica DATE NULL,                    -- fecha gregoriana concreta (recordatorio de una sola vez)
   dias_antelacion INT NOT NULL DEFAULT 3,
+  mensaje_personalizado TEXT NULL,          -- si se rellena, sustituye a la plantilla general de festividad
   activo BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
@@ -327,21 +334,26 @@ INSERT INTO categorias_movimiento (nombre, tipo, plantilla_concepto) VALUES
   ('Mantenimiento', 'salida', 'Mantenimiento - '),
   ('Otros', 'salida', '');
 
--- Coordenadas aproximadas de Ceuta (ajustar si se dispone de coordenadas exactas de la sinagoga)
+-- Coordenadas de la comunidad en Ceuta (código Plus Code VMPV+R6 Ceuta)
 INSERT INTO config_comunidad (id, latitud, longitud, minutos_antelacion_velas) VALUES
-  (1, 35.888700, -5.316400, 30);
+  (1, 35.887063, -5.306937, 30);
 
 -- Festividades habituales, listas para activar/desactivar y ajustar antelación
-INSERT INTO festividades_config (nombre, hebcal_event_key, es_mensual, dias_antelacion, activo) VALUES
-  ('Rosh Jodesh', 'roshChodesh', TRUE, 2, TRUE),
-  ('Rosh Hashaná', 'roshHashana', FALSE, 5, TRUE),
-  ('Iom Kipur', 'yomKippur', FALSE, 5, TRUE),
-  ('Sucot', 'sukkot', FALSE, 3, TRUE),
-  ('Simjat Torá', 'simchatTorah', FALSE, 2, TRUE),
-  ('Januká', 'chanukah', FALSE, 3, TRUE),
-  ('Purim', 'purim', FALSE, 3, TRUE),
-  ('Pésaj', 'pesach', FALSE, 5, TRUE),
-  ('Shavuot', 'shavuot', FALSE, 3, TRUE);
+INSERT INTO festividades_config (nombre, tipo, hebcal_event_key, es_mensual, dia_hebreo, mes_hebreo, dias_antelacion, activo) VALUES
+  ('Rosh Jodesh', 'festividad', 'roshChodesh', TRUE, NULL, NULL, 2, TRUE),
+  ('Rosh Hashaná', 'festividad', 'roshHashana', FALSE, NULL, NULL, 5, TRUE),
+  ('Iom Kipur', 'festividad', 'yomKippur', FALSE, NULL, NULL, 5, TRUE),
+  ('Sucot', 'festividad', 'sukkot', FALSE, NULL, NULL, 3, TRUE),
+  ('Simjat Torá', 'festividad', 'simchatTorah', FALSE, NULL, NULL, 2, TRUE),
+  ('Januká', 'festividad', 'chanukah', FALSE, NULL, NULL, 3, TRUE),
+  ('Purim', 'festividad', 'purim', FALSE, NULL, NULL, 3, TRUE),
+  ('Pésaj', 'festividad', 'pesach', FALSE, NULL, NULL, 5, TRUE),
+  ('Shavuot', 'festividad', 'shavuot', FALSE, NULL, NULL, 3, TRUE),
+  ('Ayuno de Guedalía', 'ayuno', 'Tzom Gedaliah', FALSE, 3, 'Tishrei', 2, TRUE),
+  ('Ayuno del 10 de Tevet', 'ayuno', 'Asara B''Tevet', FALSE, 10, 'Tevet', 2, TRUE),
+  ('Ayuno de Ester', 'ayuno', 'Ta''anit Esther', FALSE, 13, 'Adar', 2, TRUE),
+  ('Ayuno del 17 de Tamuz', 'ayuno', 'Tzom Tammuz', FALSE, 17, 'Tamuz', 2, TRUE),
+  ('Tishá BeAv', 'ayuno', 'Tish''a B''Av', FALSE, 9, 'Av', 3, TRUE);
 
 -- Plantilla de Najala personal (aportada por la comunidad)
 INSERT INTO plantillas_mensaje (tipo, canal, cuerpo) VALUES

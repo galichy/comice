@@ -47,13 +47,13 @@
             <tr>
                 <td><?= htmlspecialchars($mov['fecha']) ?></td>
                 <td><?= htmlspecialchars($mov['caja_nombre']) ?></td>
-                <td style="color: <?= $mov['tipo'] === 'entrada' ? '#2a7' : '#a33' ?>;">
+                <td class="<?= $mov['tipo'] === 'entrada' ? 'entrada' : 'salida' ?>">
                     <?= $mov['tipo'] === 'entrada' ? '↑ Entrada' : '↓ Salida' ?>
                 </td>
                 <td><?= htmlspecialchars($mov['categoria_nombre'] ?? '—') ?></td>
                 <td><?= htmlspecialchars($mov['concepto']) ?></td>
                 <td><?= $mov['socio_nombre'] ? htmlspecialchars($mov['socio_apellidos'] . ', ' . $mov['socio_nombre']) : '—' ?></td>
-                <td><?= number_format((float) $mov['importe'], 2, ',', '.') ?> €</td>
+                <td class="num <?= $mov['tipo'] === 'entrada' ? 'entrada' : 'salida' ?>"><?= $mov['tipo'] === 'entrada' ? '+' : '−' ?><?= number_format((float) $mov['importe'], 2, ',', '.') ?> €</td>
                 <td><?= htmlspecialchars($mov['usuario_nombre']) ?></td>
                 <td>
                     <?php if (!empty($mov['justificante_path'])): ?>

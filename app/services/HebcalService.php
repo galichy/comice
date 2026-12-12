@@ -130,6 +130,7 @@ class HebcalService
             'month'     => 'x', // año completo
             'maj'       => 'on', // festividades mayores
             'min'       => 'on', // festividades menores
+            'mf'        => 'on', // ayunos menores (Guedalía, 10 de Tevet, Ester, 17 de Tamuz)
             'mod'       => 'on', // festividades modernas
             'nx'        => 'on', // Rosh Jodesh
             'latitude'  => $latitud,

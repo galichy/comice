@@ -1,39 +1,44 @@
 <?php
 use App\Core\Url;
 $config = require __DIR__ . '/../../config/config.php';
+$v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F1E5C">
     <title>Acceso - <?= htmlspecialchars($config['app']['nombre']) ?></title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #1f3b57; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-        .caja-login { background: #fff; padding: 32px; border-radius: 8px; width: 320px; }
-        .caja-login h1 { font-size: 18px; margin-bottom: 20px; text-align: center; }
-        .caja-login label { display: block; margin-top: 12px; font-weight: bold; }
-        .caja-login input { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
-        .caja-login button { width: 100%; margin-top: 20px; padding: 10px; background: #1f3b57; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
-        .alerta-error { background: #fde2e2; border: 1px solid #a33; padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
-    </style>
+    <link rel="icon" type="image/png" href="<?= Url::to('/img/favicon.png') ?>">
+    <link rel="apple-touch-icon" href="<?= Url::to('/img/apple-touch-icon.png') ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+    <link rel="stylesheet" href="<?= Url::to('/css/app.css') . $v ?>">
 </head>
-<body>
-    <div class="caja-login">
-        <h1><?= htmlspecialchars($config['app']['nombre']) ?></h1>
+<body class="login">
+    <div>
+        <div class="login-caja">
+            <img class="logo" src="<?= Url::to('/img/logo.png') ?>" alt="Logotipo de la Comunidad Israelita de Ceuta">
+            <h1><?= htmlspecialchars($config['app']['nombre']) ?></h1>
+            <p class="sub">Acceso a la gestión interna</p>
 
-        <?php if (!empty($error)): ?>
-            <div class="alerta-error"><?= htmlspecialchars($error) ?></div>
-        <?php endif; ?>
+            <?php if (!empty($error)): ?>
+                <div class="alerta-error"><?= htmlspecialchars($error) ?></div>
+            <?php endif; ?>
 
-        <form method="POST" action="<?= Url::to('/login') ?>">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" required autofocus>
+            <form method="POST" action="<?= Url::to('/login') ?>">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required autofocus autocomplete="username">
 
-            <label for="password">Contraseña</label>
-            <input type="password" id="password" name="password" required>
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" required autocomplete="current-password">
 
-            <button type="submit">Entrar</button>
-        </form>
+                <button type="submit" class="btn">Entrar</button>
+            </form>
+        </div>
+        <p class="login-pie">Zona privada · Solo personal autorizado</p>
     </div>
 </body>
 </html>

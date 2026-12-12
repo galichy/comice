@@ -29,7 +29,7 @@
                 <td><?= htmlspecialchars($socio['apellidos'] . ', ' . $socio['nombre']) ?></td>
                 <td><?= htmlspecialchars($socio['telefono_movil']) ?></td>
                 <td><?= htmlspecialchars($socio['email'] ?? '') ?></td>
-                <td><?= htmlspecialchars($socio['estado']) ?></td>
+                <td><span class="etiqueta <?= $socio['estado'] === 'alta' ? 'ok' : 'neutra' ?>"><?= $socio['estado'] === 'alta' ? 'Alta' : 'Baja' ?></span></td>
                 <td>
                     <a href="<?= Url::to('/socios/editar/' . $socio['id']) ?>">Editar</a>
                     <?php if ($socio['estado'] === 'alta'): ?>

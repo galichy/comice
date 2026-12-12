@@ -50,23 +50,53 @@ class OcurrenciaRecordatorio
     }
 
     /**
-     * Sincroniza las festividades activas para el año en curso y el siguiente
-     * (para no quedarnos sin la de enero al ejecutar el cron en diciembre).
-     * Rosh Jodesh (es_mensual) genera una ocurrencia por cada mes que Hebcal
-     * devuelva; el resto genera una sola ocurrencia (el primer día de la festividad).
+     * Sincroniza las festividades, ayunos y recordatorios propios activos.
+     *  - Con fecha concreta (fecha_unica): una sola ocurrencia, si aún no ha pasado.
+     *  - Con fecha hebrea fija sin clave de Hebcal (recordatorios propios): se
+     *    convierte la próxima fecha con Hebcal.
+     *  - Con clave de Hebcal (festividades y ayunos): se busca en el calendario del
+     *    año en curso y el siguiente (así se respetan los ayunos que se aplazan si
+     *    caen en Shabat). Si Hebcal no lo devuelve y hay fecha hebrea de respaldo,
+     *    se usa esa.
+     * Rosh Jodesh (es_mensual) genera una ocurrencia por cada mes.
      */
     public static function sincronizarFestividades(HebcalService $hebcal, float $latitud, float $longitud): array
     {
         $pdo = Database::getConnection();
         $errores = [];
 
-        $stmt = $pdo->query('SELECT * FROM festividades_config WHERE activo = 1');
-        $festividades = $stmt->fetchAll();
+        $festividades = $pdo->query('SELECT * FROM festividades_config WHERE activo = 1')->fetchAll();
         if (empty($festividades)) {
             return $errores;
         }
 
+        $hoy = new DateTime('today');
+        $viaHebcal = [];
+        $pendientesRespaldo = [];
+
+        foreach ($festividades as $f) {
+            try {
+                if (!empty($f['fecha_unica'])) {
+                    $fecha = new DateTime($f['fecha_unica']);
+                    if ($fecha >= $hoy) {
+                        self::crearOcurrenciaFestividad($pdo, $f, $fecha->format('Y-m-d'));
+                    }
+                } elseif (empty($f['hebcal_event_key']) && !empty($f['dia_hebreo']) && !empty($f['mes_hebreo'])) {
+                    self::crearDesdeFechaHebrea($pdo, $hebcal, $f, $errores);
+                } else {
+                    $viaHebcal[] = $f;
+                }
+            } catch (Exception $e) {
+                $errores[] = "Error sincronizando «{$f['nombre']}»: " . $e->getMessage();
+            }
+        }
+
+        if (empty($viaHebcal)) {
+            return $errores;
+        }
+
         $anioActual = (int) date('Y');
+        $encontradas = [];
 
         foreach ([$anioActual, $anioActual + 1] as $anio) {
             try {
@@ -76,7 +106,7 @@ class OcurrenciaRecordatorio
                 continue;
             }
 
-            foreach ($festividades as $f) {
+            foreach ($viaHebcal as $f) {
                 $frase = self::claveAFrase($f['hebcal_event_key'] ?: $f['nombre']);
                 $categoriaEsperada = $f['es_mensual'] ? 'roshchodesh' : 'holiday';
 
@@ -85,13 +115,9 @@ class OcurrenciaRecordatorio
                     $categoria = strtolower($evento['category'] ?? '');
                     $titulo = strtolower($evento['title'] ?? '');
 
-                    if ($categoria !== $categoriaEsperada) {
+                    if ($categoria !== $categoriaEsperada || stripos($titulo, $frase) === false) {
                         continue;
                     }
-                    if (stripos($titulo, $frase) === false) {
-                        continue;
-                    }
-
                     $fechaEvento = substr($evento['date'] ?? '', 0, 10); // YYYY-MM-DD
                     if ($fechaEvento) {
                         $fechasEncontradas[$fechaEvento] = true;
@@ -101,21 +127,41 @@ class OcurrenciaRecordatorio
                 if (empty($fechasEncontradas)) {
                     continue;
                 }
+                $encontradas[$f['id']] = true;
 
                 if ($f['es_mensual']) {
-                    // Una ocurrencia por cada fecha de Rosh Jodesh encontrada
                     foreach (array_keys($fechasEncontradas) as $fechaStr) {
                         self::crearOcurrenciaFestividad($pdo, $f, $fechaStr);
                     }
                 } else {
-                    // Solo la primera fecha (el inicio de la festividad)
-                    $primeraFecha = min(array_keys($fechasEncontradas));
-                    self::crearOcurrenciaFestividad($pdo, $f, $primeraFecha);
+                    // Solo la primera fecha (el inicio de la festividad o el día del ayuno)
+                    self::crearOcurrenciaFestividad($pdo, $f, min(array_keys($fechasEncontradas)));
+                }
+            }
+        }
+
+        // Respaldo: ayunos que Hebcal no devolvió pero tienen fecha hebrea guardada
+        foreach ($viaHebcal as $f) {
+            if (!isset($encontradas[$f['id']]) && !$f['es_mensual'] && !empty($f['dia_hebreo']) && !empty($f['mes_hebreo'])) {
+                try {
+                    self::crearDesdeFechaHebrea($pdo, $hebcal, $f, $errores);
+                } catch (Exception $e) {
+                    $errores[] = "Error sincronizando «{$f['nombre']}»: " . $e->getMessage();
                 }
             }
         }
 
         return $errores;
+    }
+
+    private static function crearDesdeFechaHebrea($pdo, HebcalService $hebcal, array $f, array &$errores): void
+    {
+        $fecha = $hebcal->proximaFechaGregoriana((int) $f['dia_hebreo'], $f['mes_hebreo']);
+        if (!$fecha) {
+            $errores[] = "No se pudo calcular la fecha de «{$f['nombre']}».";
+            return;
+        }
+        self::crearOcurrenciaFestividad($pdo, $f, $fecha->format('Y-m-d'));
     }
 
     private static function crearOcurrenciaFestividad($pdo, array $festividad, string $fechaStr): void
@@ -131,9 +177,16 @@ class OcurrenciaRecordatorio
         ]);
     }
 
-    /** 'roshHashana' -> 'rosh hashana' (para buscar dentro del título que da Hebcal) */
+    /**
+     * 'roshHashana' -> 'rosh hashana' (para buscar dentro del título que da Hebcal).
+     * Si la clave ya viene escrita como el título de Hebcal («Tzom Gedaliah»,
+     * «Asara B'Tevet»), se usa tal cual en minúsculas.
+     */
     private static function claveAFrase(string $clave): string
     {
+        if (strpos($clave, ' ') !== false || strpos($clave, "'") !== false) {
+            return strtolower($clave);
+        }
         $conEspacios = preg_replace('/(?<!^)[A-Z]/', ' $0', $clave);
         return strtolower($conEspacios);
     }

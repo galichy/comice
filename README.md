@@ -82,3 +82,9 @@ comunidad-ceuta/
 - Todas las consultas usan sentencias preparadas PDO (protección contra inyección SQL).
 - `app/config/config.php` NUNCA debe quedar accesible desde el navegador
   (por eso el document root apunta a `public/`, no a la raíz del proyecto).
+
+## Datos de prueba y migraciones
+
+- `datos/datos_prueba.sql`: datos FICTICIOS para probar todas las pantallas (12 socios, bancos y cajas, 34 movimientos, recibos, Najalot/Hilulot con destinatarios, informes y memoria anual, usuarios de prueba). Se ejecuta una sola vez sobre la base ya creada con `esquema_bbdd.sql`. Contraseña de todos los usuarios de prueba: `admin1234`.
+- `datos/borrar_datos_prueba.sql`: deja la base limpia para empezar con datos reales.
+- `migraciones/005_festividades_editables.sql`: solo si la base se creó con un esquema anterior (añade ayunos y recordatorios propios a Festividades).

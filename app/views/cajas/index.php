@@ -25,7 +25,7 @@
                 <td><?= $caja['tipo'] === 'banco' ? 'Banco' : 'Efectivo' ?></td>
                 <td><?= htmlspecialchars($caja['banco_nombre'] ?? '—') ?></td>
                 <td><?= number_format((float) $caja['saldo_actual'], 2, ',', '.') ?> €</td>
-                <td><?= $caja['activa'] ? 'Activa' : 'Inactiva' ?></td>
+                <td><span class="etiqueta <?= $caja['activa'] ? 'ok' : 'neutra' ?>"><?= $caja['activa'] ? 'Activa' : 'Inactiva' ?></span></td>
                 <td>
                     <a href="<?= Url::to('/cajas/editar/' . $caja['id']) ?>">Editar</a>
                     <?php if ($caja['activa']): ?>

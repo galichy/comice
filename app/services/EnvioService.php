@@ -104,16 +104,30 @@ class EnvioService
             return ["Festividad #{$ocurrencia['festividad_id']} ya no existe."];
         }
 
-        $plantilla = Plantilla::buscarActivaPorTipo('festividad');
-        if (!$plantilla) {
-            return ["No hay una plantilla activa de tipo 'festividad'."];
+        // Si el recordatorio tiene mensaje propio se usa ese; si no, la plantilla general
+        if (trim((string) ($festividad['mensaje_personalizado'] ?? '')) !== '') {
+            $plantilla = [
+                'cuerpo' => $festividad['mensaje_personalizado'],
+                'canal'  => 'ambos',
+                'asunto' => $festividad['nombre'],
+            ];
+        } else {
+            $plantilla = Plantilla::buscarActivaPorTipo('festividad');
+            if (!$plantilla) {
+                return ["No hay una plantilla activa de tipo 'festividad'."];
+            }
         }
+
+        $fechaHebrea = (!empty($festividad['dia_hebreo']) && !empty($festividad['mes_hebreo']))
+            ? $festividad['dia_hebreo'] . ' de ' . $festividad['mes_hebreo']
+            : '';
 
         $resumen = [];
         foreach (Socio::listarTodos('alta') as $socio) {
             $variables = [
                 'nombre_festividad' => $festividad['nombre'],
                 'fecha_gregoriana'  => self::formatearFechaEs($ocurrencia['fecha_gregoriana']),
+                'fecha_hebrea'      => $fechaHebrea,
             ];
             $resumen[] = self::registrarYEnviar('festividad', $plantilla, $socio, $variables, (int) $ocurrencia['id']);
         }

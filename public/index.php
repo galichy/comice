@@ -84,6 +84,9 @@ $router->post('/aniversarios/{id}/destinatarios/agregar', 'AniversariosControlle
 $router->get('/aniversarios/{id}/destinatarios/quitar/{destinatarioId}', 'AniversariosController', 'quitarDestinatario');
 
 $router->get('/festividades', 'FestividadesController', 'index');
+$router->get('/festividades/crear', 'FestividadesController', 'mostrarCrear');
+$router->post('/festividades/crear', 'FestividadesController', 'crear');
+$router->get('/festividades/eliminar/{id}', 'FestividadesController', 'eliminar');
 $router->get('/festividades/editar/{id}', 'FestividadesController', 'mostrarEditar');
 $router->post('/festividades/editar/{id}', 'FestividadesController', 'actualizar');
 
