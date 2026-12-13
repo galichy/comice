@@ -41,24 +41,26 @@ class Socio
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare(
             'INSERT INTO socios
-                (nombre, apellidos, dni_nie, direccion, telefono_movil, email,
+                (numero_socio, nombre, apellidos, dni_nie, desgravacion, direccion, telefono_movil, email,
                  tratamiento, fecha_nacimiento, fecha_alta, estado, observaciones)
              VALUES
-                (:nombre, :apellidos, :dni_nie, :direccion, :telefono_movil, :email,
+                (:numero_socio, :nombre, :apellidos, :dni_nie, :desgravacion, :direccion, :telefono_movil, :email,
                  :tratamiento, :fecha_nacimiento, :fecha_alta, :estado, :observaciones)'
         );
         $stmt->execute([
+            'numero_socio'     => self::textoONulo($datos['numero_socio'] ?? null),
             'nombre'           => $datos['nombre'],
             'apellidos'        => $datos['apellidos'],
-            'dni_nie'          => $datos['dni_nie'] ?? null,
-            'direccion'        => $datos['direccion'] ?? null,
+            'dni_nie'          => self::textoONulo($datos['dni_nie'] ?? null),
+            'desgravacion'     => empty($datos['desgravacion']) ? 0 : 1,
+            'direccion'        => self::textoONulo($datos['direccion'] ?? null),
             'telefono_movil'   => $datos['telefono_movil'],
-            'email'            => $datos['email'] ?? null,
-            'tratamiento'      => $datos['tratamiento'] ?? null,
-            'fecha_nacimiento' => $datos['fecha_nacimiento'] ?? null,
+            'email'            => self::textoONulo($datos['email'] ?? null),
+            'tratamiento'      => self::textoONulo($datos['tratamiento'] ?? null),
+            'fecha_nacimiento' => self::textoONulo($datos['fecha_nacimiento'] ?? null),
             'fecha_alta'       => $datos['fecha_alta'],
             'estado'           => $datos['estado'] ?? 'alta',
-            'observaciones'    => $datos['observaciones'] ?? null,
+            'observaciones'    => self::textoONulo($datos['observaciones'] ?? null),
         ]);
 
         return (int) $pdo->lastInsertId();
@@ -69,9 +71,11 @@ class Socio
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare(
             'UPDATE socios SET
+                numero_socio = :numero_socio,
                 nombre = :nombre,
                 apellidos = :apellidos,
                 dni_nie = :dni_nie,
+                desgravacion = :desgravacion,
                 direccion = :direccion,
                 telefono_movil = :telefono_movil,
                 email = :email,
@@ -83,17 +87,35 @@ class Socio
         );
         $stmt->execute([
             'id'               => $id,
+            'numero_socio'     => self::textoONulo($datos['numero_socio'] ?? null),
             'nombre'           => $datos['nombre'],
             'apellidos'        => $datos['apellidos'],
-            'dni_nie'          => $datos['dni_nie'] ?? null,
-            'direccion'        => $datos['direccion'] ?? null,
+            'dni_nie'          => self::textoONulo($datos['dni_nie'] ?? null),
+            'desgravacion'     => empty($datos['desgravacion']) ? 0 : 1,
+            'direccion'        => self::textoONulo($datos['direccion'] ?? null),
             'telefono_movil'   => $datos['telefono_movil'],
-            'email'            => $datos['email'] ?? null,
-            'tratamiento'      => $datos['tratamiento'] ?? null,
-            'fecha_nacimiento' => $datos['fecha_nacimiento'] ?? null,
+            'email'            => self::textoONulo($datos['email'] ?? null),
+            'tratamiento'      => self::textoONulo($datos['tratamiento'] ?? null),
+            'fecha_nacimiento' => self::textoONulo($datos['fecha_nacimiento'] ?? null),
             'estado'           => $datos['estado'],
-            'observaciones'    => $datos['observaciones'] ?? null,
+            'observaciones'    => self::textoONulo($datos['observaciones'] ?? null),
         ]);
+    }
+
+    /** Cadena vacía -> NULL (importante para columnas UNIQUE como numero_socio) */
+    private static function textoONulo($valor): ?string
+    {
+        $valor = trim((string) ($valor ?? ''));
+        return $valor === '' ? null : $valor;
+    }
+
+    /** ¿Ya existe otro socio con ese Nº de orden? (exceptoId = el propio socio al editar) */
+    public static function existeNumeroOrden(string $numero, ?int $exceptoId = null): bool
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM socios WHERE numero_socio = :n AND id <> :id');
+        $stmt->execute(['n' => $numero, 'id' => $exceptoId ?? 0]);
+        return (int) $stmt->fetchColumn() > 0;
     }
 
     /** Baja lógica: no se borra el registro, se marca como baja con fecha */

@@ -12,6 +12,7 @@
 <table>
     <thead>
         <tr>
+            <th>Nº orden</th>
             <th>Nombre</th>
             <th>Teléfono móvil</th>
             <th>Email</th>
@@ -21,12 +22,15 @@
     </thead>
     <tbody>
         <?php if (empty($socios)): ?>
-            <tr><td colspan="5">No hay socios registrados todavía.</td></tr>
+            <tr><td colspan="6">No hay socios registrados todavía.</td></tr>
         <?php endif; ?>
 
         <?php foreach ($socios as $socio): ?>
             <tr>
-                <td><?= htmlspecialchars($socio['apellidos'] . ', ' . $socio['nombre']) ?></td>
+                <td><?= htmlspecialchars($socio['numero_socio'] ?? '—') ?></td>
+                <td><?= htmlspecialchars($socio['apellidos'] . ', ' . $socio['nombre']) ?>
+                    <?php if (!empty($socio['desgravacion'])): ?><span class="etiqueta neutra" title="Solicita justificante de desgravación fiscal">Desgravación</span><?php endif; ?>
+                </td>
                 <td><?= htmlspecialchars($socio['telefono_movil']) ?></td>
                 <td><?= htmlspecialchars($socio['email'] ?? '') ?></td>
                 <td><span class="etiqueta <?= $socio['estado'] === 'alta' ? 'ok' : 'neutra' ?>"><?= $socio['estado'] === 'alta' ? 'Alta' : 'Baja' ?></span></td>

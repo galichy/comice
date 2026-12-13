@@ -2,8 +2,10 @@
 app/config/config.php
 # Datos subidos y logs (viven solo en el servidor)
 storage/justificantes/*
+storage/documentos/*
 storage/logs/*
 !storage/justificantes/.gitkeep
+!storage/documentos/.gitkeep
 !storage/logs/.gitkeep
 *.log
 .env

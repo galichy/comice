@@ -61,10 +61,16 @@ class SociosController extends Controller
     {
         $this->requerirRol(['administrador', 'secretaria']);
 
-        $errores = $this->validar($_POST);
+        $errores = $this->validar($_POST, (int) $id);
 
         if (!empty($errores)) {
+            // Se conserva lo que el usuario había escrito, no se vuelve a los datos guardados
             $socio = Socio::buscarPorId((int) $id);
+            if (!$socio) {
+                http_response_code(404);
+                die('Socio no encontrado.');
+            }
+            $socio = array_merge($socio, $_POST, ['desgravacion' => empty($_POST['desgravacion']) ? 0 : 1]);
             $this->render('socios.editar', ['socio' => $socio, 'errores' => $errores]);
             return;
         }
@@ -80,8 +86,8 @@ class SociosController extends Controller
         $this->redirigir('/socios');
     }
 
-    /** Validación mínima de campos obligatorios. Ampliar según necesidad. */
-    private function validar(array $datos): array
+    /** Validación de campos obligatorios y de las reglas del Nº de orden y del DNI. */
+    private function validar(array $datos, ?int $socioId = null): array
     {
         $errores = [];
 
@@ -93,6 +99,14 @@ class SociosController extends Controller
         }
         if (trim($datos['telefono_movil'] ?? '') === '') {
             $errores[] = 'El teléfono móvil es obligatorio (imprescindible para WhatsApp).';
+        }
+        $numero = trim($datos['numero_socio'] ?? '');
+        if ($numero !== '' && Socio::existeNumeroOrden($numero, $socioId)) {
+            $errores[] = 'El Nº de orden "' . $numero . '" ya está asignado a otro socio.';
+        }
+        // El DNI/NIE solo es imprescindible si el socio pide justificante de desgravación
+        if (!empty($datos['desgravacion']) && trim($datos['dni_nie'] ?? '') === '') {
+            $errores[] = 'Para emitir justificantes de desgravación fiscal hace falta el DNI/NIE del socio.';
         }
         if (!empty($datos['email']) && !filter_var($datos['email'], FILTER_VALIDATE_EMAIL)) {
             $errores[] = 'El email no tiene un formato válido.';

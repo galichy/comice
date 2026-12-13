@@ -173,3 +173,20 @@ body.login {
 .alerta-ok { background: var(--ok-fondo); border: 1px solid #A9DCC0; color: #0F5535; padding: 12px 14px; border-radius: 10px; margin: 14px 0; }
 .nota { color: var(--texto-suave); font-size: 13.5px; margin: 6px 0 0; }
 .nota code, code { background: var(--azul-claro); color: var(--azul-oscuro); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+
+/* ---------- documentos / casillas ---------- */
+form.formulario label.casilla { display: flex; align-items: center; gap: 2px; margin-top: 18px; font-weight: 600; cursor: pointer; }
+form.formulario label.casilla input { margin: 0 8px 0 0; }
+.ayuda { color: var(--texto-suave); font-size: 12.5px; margin: 6px 0 0; }
+.dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+@media (max-width: 640px) { .dos-col { grid-template-columns: 1fr; } }
+.chips-anio { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.chips-anio a { padding: 6px 14px; border-radius: 999px; background: var(--tarjeta); border: 1px solid var(--linea); color: var(--azul-oscuro); font-weight: 700; font-size: 13.5px; text-decoration: none; }
+.chips-anio a small { color: var(--texto-suave); font-weight: 600; margin-left: 4px; }
+.chips-anio a.activo { background: var(--azul-oscuro); border-color: var(--azul-oscuro); color: #fff; }
+.chips-anio a.activo small { color: #C9D3FF; }
+.paginacion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0; font-size: 14px; }
+.paginacion a, .paginacion span { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--linea); background: var(--tarjeta); text-decoration: none; }
+.paginacion span.actual { background: var(--azul-oscuro); border-color: var(--azul-oscuro); color: #fff; }
+.resultado-doc .ref { font-weight: 800; color: var(--azul-oscuro); white-space: nowrap; }
+.resultado-doc .desc { color: var(--texto-suave); font-size: 13px; margin-top: 2px; max-width: 520px; }

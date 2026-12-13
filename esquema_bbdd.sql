@@ -36,10 +36,11 @@ CREATE TABLE usuarios (
 
 CREATE TABLE socios (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  numero_socio VARCHAR(20) UNIQUE,          -- código interno si lo usáis
+  numero_socio VARCHAR(20) UNIQUE,          -- Nº de orden: lo asigna el operador a mano (no es secuencial)
   nombre VARCHAR(100) NOT NULL,
   apellidos VARCHAR(150) NOT NULL,
-  dni_nie VARCHAR(20),
+  dni_nie VARCHAR(20),                      -- opcional; solo obligatorio si el socio pide justificante de desgravación
+  desgravacion BOOLEAN NOT NULL DEFAULT FALSE, -- el socio solicita certificado para desgravación fiscal
   direccion VARCHAR(255),
   telefono_movil VARCHAR(20) NOT NULL,      -- imprescindible para WhatsApp
   email VARCHAR(150),
@@ -291,6 +292,37 @@ CREATE TABLE plantillas_mensaje (
   cuerpo MEDIUMTEXT NOT NULL,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- REPOSITORIO DE DOCUMENTOS (PDF escaneados por año, con búsqueda)
+-- =====================================================================
+
+CREATE TABLE documentos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  anio SMALLINT NOT NULL,                   -- año del repositorio en el que se archiva
+  referencia VARCHAR(60) NOT NULL,          -- ej: 2026-014 (propuesta automática, editable)
+  titulo VARCHAR(200) NOT NULL,
+  descripcion TEXT,                         -- texto explicativo para poder buscar después
+  tipo VARCHAR(40) NOT NULL DEFAULT 'otro', -- acta, contrato, factura, subvencion, ...
+  etiquetas VARCHAR(255),                   -- palabras clave separadas por comas
+  fecha_documento DATE NULL,                -- fecha del documento original
+  fecha_subida DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  usuario_id INT NOT NULL,                  -- quién lo subió
+  confidencial BOOLEAN NOT NULL DEFAULT FALSE, -- oculto para el rol "consulta"
+  archivo_path VARCHAR(255) NOT NULL,       -- relativo a storage/documentos/
+  nombre_original VARCHAR(255),
+  formato_origen VARCHAR(40),               -- pdf, jpeg, tiff, ... (o "3 × jpeg")
+  tamano_bytes INT NOT NULL DEFAULT 0,
+  paginas SMALLINT NULL,
+  hash_sha256 CHAR(64) NULL,                -- avisa si se sube dos veces el mismo archivo
+  eliminado_en DATETIME NULL,               -- borrado lógico (el archivo se conserva)
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_documentos_anio_ref (anio, referencia),
+  KEY idx_documentos_fecha_doc (fecha_documento),
+  KEY idx_documentos_hash (hash_sha256),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
 -- =====================================================================

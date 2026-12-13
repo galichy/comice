@@ -62,9 +62,10 @@
         <?php endforeach; ?>
     </select>
 
-    <label>Justificante en PDF (opcional)</label>
-    <input type="file" name="justificante" accept="application/pdf">
-    <p style="color:#777; font-size: 12px;">Máximo 10 MB. Solo se admiten archivos PDF.</p>
+    <label>Justificante (opcional)</label>
+    <input type="file" name="justificante[]" multiple accept="<?= \App\Services\DocumentoService::ACCEPT ?>">
+    <p class="ayuda">PDF o imágenes (JPG, PNG, GIF, TIFF, BMP, WEBP). Las imágenes se convierten solas a un PDF optimizado;
+        si elige varias, se unen en un único PDF en el orden elegido. Máximo 15 MB por archivo.</p>
 
     <button type="submit" class="btn">Guardar movimiento</button>
 </form>

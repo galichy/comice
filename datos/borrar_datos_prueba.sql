@@ -6,6 +6,7 @@
 -- OJO: borra también cualquier socio, movimiento, etc. que hayas creado tú.
 -- =====================================================================
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE documentos;   -- ojo: borra los registros del repositorio (los PDF siguen en storage/documentos)
 TRUNCATE TABLE envios_log;
 TRUNCATE TABLE ocurrencias_recordatorio;
 TRUNCATE TABLE recibos;

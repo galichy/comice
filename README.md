@@ -88,3 +88,17 @@ comunidad-ceuta/
 - `datos/datos_prueba.sql`: datos FICTICIOS para probar todas las pantallas (12 socios, bancos y cajas, 34 movimientos, recibos, Najalot/Hilulot con destinatarios, informes y memoria anual, usuarios de prueba). Se ejecuta una sola vez sobre la base ya creada con `esquema_bbdd.sql`. Contraseña de todos los usuarios de prueba: `admin1234`.
 - `datos/borrar_datos_prueba.sql`: deja la base limpia para empezar con datos reales.
 - `migraciones/005_festividades_editables.sql`: solo si la base se creó con un esquema anterior (añade ayunos y recordatorios propios a Festividades).
+- `migraciones/006_socios_desgravacion_documentos.sql`: solo si la base se creó con un esquema anterior. Añade la casilla de desgravación a los socios y la tabla `documentos` del repositorio. Se ejecuta DESPUÉS de la 005.
+
+## Socios: Nº de orden y DNI opcional
+
+- El **Nº de orden** (`numero_socio`) lo escribe el operador; no es secuencial ni automático, pero no puede repetirse.
+- El **DNI/NIE** es opcional. Solo es obligatorio cuando se marca «Solicita justificante de desgravación fiscal».
+
+## Documentos (repositorio por año) y justificantes
+
+- Menú **Documentos**: archivo de PDF escaneados por año, con referencia (única por año, se propone la siguiente `AAAA-001`), título, descripción, etiquetas, tipo, fecha del documento, fecha de subida, quién lo subió, páginas y tamaño. Búsqueda por palabras (todas deben aparecer) y filtros por año, tipo, fechas y usuario. Borrado lógico y marca «confidencial» (el rol *consulta* no los ve).
+- Los **justificantes de movimientos** usan el mismo conversor.
+- Se admite PDF, JPG, PNG, GIF, TIFF, BMP y WEBP. Las imágenes se reducen a A4 a 200 ppp, se recomprimen y se unen (si son varias) en **un solo PDF**; los PDF se guardan tal cual, rechazando los que llevan scripts. El tipo se comprueba por el contenido del archivo, no por la extensión.
+- Requisitos del servidor: extensión **GD** (siempre disponible). **Imagick** solo hace falta para leer TIFF (y BMP raros); sin ella, el TIFF se rechaza con un aviso claro. Los archivos se guardan en `storage/documentos/AAAA/`, fuera de la web y con acceso solo a través de la aplicación (con sesión iniciada).
+- Límites: 15 MB por archivo y 40 MB por subida (además de los `upload_max_filesize` / `post_max_size` que tenga el hosting).

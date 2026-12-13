@@ -8,6 +8,7 @@ use App\Models\Movimiento;
 use App\Models\Caja;
 use App\Models\Categoria;
 use App\Models\Socio;
+use App\Services\DocumentoService;
 
 class MovimientosController extends Controller
 {
@@ -44,12 +45,26 @@ class MovimientosController extends Controller
         $this->requerirRol(['administrador', 'tesorero']);
 
         $errores = $this->validar($_POST);
+        if ($excedida = DocumentoService::errorSubidaExcedida()) {
+            $errores = [$excedida];
+        }
 
+        // El justificante solo se procesa si el resto del formulario es correcto
+        // (así no quedan PDF huérfanos en el servidor). Admite PDF o imágenes:
+        // las imágenes se convierten a PDF optimizado automáticamente.
         $rutaGuardada = null;
-        if (!empty($_FILES['justificante']['name'])) {
-            [$rutaGuardada, $errorArchivo] = $this->procesarArchivoSubido($_FILES['justificante']);
-            if ($errorArchivo) {
-                $errores[] = $errorArchivo;
+        $archivos = DocumentoService::normalizar($_FILES['justificante'] ?? null);
+        if (empty($errores) && $archivos) {
+            $res = DocumentoService::guardar(
+                $archivos,
+                __DIR__ . '/../../storage/justificantes',
+                'mov',
+                'Justificante: ' . trim($_POST['concepto'] ?? '')
+            );
+            if ($res['error']) {
+                $errores[] = $res['error'];
+            } else {
+                $rutaGuardada = $res['nombre'];
             }
         }
 
@@ -67,45 +82,15 @@ class MovimientosController extends Controller
         $usuario = Auth::usuarioActual();
         $datos = $_POST;
         $datos['justificante_path'] = $rutaGuardada;
-        Movimiento::crear($datos, $usuario['id']);
+        try {
+            Movimiento::crear($datos, $usuario['id']);
+        } catch (\Throwable $e) {
+            if ($rutaGuardada) {
+                @unlink(__DIR__ . '/../../storage/justificantes/' . $rutaGuardada);
+            }
+            throw $e;
+        }
         $this->redirigir('/movimientos');
-    }
-
-    /**
-     * Valida y guarda el PDF subido. Devuelve [nombreArchivoGuardado, mensajeError].
-     * Comprueba el contenido real del archivo (no solo la extensión) para
-     * evitar que alguien suba algo distinto a un PDF con el nombre cambiado.
-     */
-    private function procesarArchivoSubido(array $archivo): array
-    {
-        if ($archivo['error'] !== UPLOAD_ERR_OK) {
-            return [null, 'Hubo un error al subir el archivo. Inténtalo de nuevo.'];
-        }
-
-        $tamanoMaximo = 10 * 1024 * 1024; // 10 MB
-        if ($archivo['size'] > $tamanoMaximo) {
-            return [null, 'El archivo no puede superar los 10 MB.'];
-        }
-
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $tipoReal = $finfo->file($archivo['tmp_name']);
-        if ($tipoReal !== 'application/pdf') {
-            return [null, 'El justificante debe ser un archivo PDF.'];
-        }
-
-        $directorio = __DIR__ . '/../../storage/justificantes';
-        if (!is_dir($directorio)) {
-            mkdir($directorio, 0755, true);
-        }
-
-        $nombreUnico = 'mov_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.pdf';
-        $destino = $directorio . '/' . $nombreUnico;
-
-        if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
-            return [null, 'No se pudo guardar el archivo en el servidor.'];
-        }
-
-        return [$nombreUnico, null];
     }
 
     /** Sirve el PDF del justificante (requiere sesión, no es de acceso público) */

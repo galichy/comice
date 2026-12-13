@@ -12,6 +12,9 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/socios/crear') ?>">
+    <label>Nº de orden <small class="nota" style="display:inline">(lo asigna el operador; no es automático)</small></label>
+    <input type="text" name="numero_socio" maxlength="20" value="<?= htmlspecialchars($datos['numero_socio'] ?? '') ?>">
+
     <label>Tratamiento</label>
     <select name="tratamiento">
         <option value="">--</option>
@@ -25,8 +28,15 @@
     <label>Apellidos *</label>
     <input type="text" name="apellidos" value="<?= htmlspecialchars($datos['apellidos'] ?? '') ?>" required>
 
-    <label>DNI/NIE</label>
-    <input type="text" name="dni_nie" value="<?= htmlspecialchars($datos['dni_nie'] ?? '') ?>">
+    <label class="casilla">
+        <input type="checkbox" name="desgravacion" value="1" id="chk-desgravacion" <?= !empty($datos['desgravacion']) ? 'checked' : '' ?>>
+        Solicita justificante de desgravación fiscal
+    </label>
+
+    <div id="bloque-dni">
+        <label>DNI/NIE <small class="nota" style="display:inline">(obligatorio solo si solicita desgravación)</small></label>
+        <input type="text" name="dni_nie" id="campo-dni" maxlength="20" value="<?= htmlspecialchars($datos['dni_nie'] ?? '') ?>">
+    </div>
 
     <label>Teléfono móvil * (imprescindible para WhatsApp)</label>
     <input type="text" name="telefono_movil" value="<?= htmlspecialchars($datos['telefono_movil'] ?? '') ?>" required>
@@ -48,3 +58,17 @@
 
     <button type="submit" class="btn">Guardar</button>
 </form>
+
+<script>
+(function () {
+    var chk = document.getElementById('chk-desgravacion');
+    var dni = document.getElementById('campo-dni');
+    var bloque = document.getElementById('bloque-dni');
+    function sync() {
+        dni.required = chk.checked;
+        bloque.style.opacity = chk.checked ? '1' : '.65';
+    }
+    chk.addEventListener('change', sync);
+    sync();
+})();
+</script>

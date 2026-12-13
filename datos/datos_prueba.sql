@@ -38,6 +38,12 @@ INSERT INTO socios (id, numero_socio, nombre, apellidos, dni_nie, direccion, tel
 (11, 'S-011', 'Rebeca', 'Benzaquen Toledano', '00000011X', 'Calle de Prueba 33, 51001 Ceuta', '+34 600 000 011', 'rebeca.benzaquen@example.com', 'Sra.', '1996-06-06', '2023-05-20', NULL, 'alta', 'DATO DE PRUEBA'),
 (12, 'S-012', 'Daniel', 'Marrache Serfaty', '00000012X', 'Calle de Prueba 36, 51002 Ceuta', '+34 600 000 012', 'daniel.marrache@example.com', 'Sr.', '1968-10-29', '2019-11-03', NULL, 'alta', 'DATO DE PRUEBA');
 
+-- DNI opcional: solo lo tienen los socios que piden justificante de desgravación fiscal
+UPDATE socios SET dni_nie = NULL WHERE id NOT IN (1, 2, 4, 8, 12);
+UPDATE socios SET desgravacion = 1 WHERE id IN (1, 2, 4, 8, 12);
+-- Nº de orden: lo asigna el operador a mano (aquí, de ejemplo, con huecos y sin seguir el id)
+UPDATE socios SET numero_socio = CONCAT('N-', LPAD(id * 3, 3, '0')) WHERE numero_socio IS NOT NULL;
+
 -- ---------- Cuentas bancarias de socios (recibos domiciliados) ----------
 INSERT INTO cuentas_bancarias_socio (socio_id, iban, titular, activa, mandato_sepa, fecha_alta) VALUES
 (1, 'ES00 0000 0000 00 0000000001', NULL, 1, 'MANDATO-PRUEBA-001', '2025-01-15'),

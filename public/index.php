@@ -70,6 +70,15 @@ $router->get('/categorias/eliminar/{id}', 'CategoriasController', 'eliminar');
 // (Aquí se irán añadiendo las rutas de:
 //  informes y memoria anual conforme se desarrollen)
 
+// --- Documentos (repositorio por año) ---
+$router->get('/documentos', 'DocumentosController', 'index');
+$router->get('/documentos/crear', 'DocumentosController', 'mostrarCrear');
+$router->post('/documentos/crear', 'DocumentosController', 'crear');
+$router->get('/documentos/ver/{id}', 'DocumentosController', 'ver');
+$router->get('/documentos/editar/{id}', 'DocumentosController', 'mostrarEditar');
+$router->post('/documentos/editar/{id}', 'DocumentosController', 'actualizar');
+$router->get('/documentos/eliminar/{id}', 'DocumentosController', 'eliminar');
+
 // --- Calendario hebreo ---
 $router->get('/config-comunidad', 'ConfigComunidadController', 'mostrarEditar');
 $router->post('/config-comunidad', 'ConfigComunidadController', 'actualizar');
