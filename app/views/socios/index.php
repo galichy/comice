@@ -36,6 +36,8 @@
                 <td><span class="etiqueta <?= $socio['estado'] === 'alta' ? 'ok' : 'neutra' ?>"><?= $socio['estado'] === 'alta' ? 'Alta' : 'Baja' ?></span></td>
                 <td>
                     <a href="<?= Url::to('/socios/editar/' . $socio['id']) ?>">Editar</a>
+                    &nbsp;|&nbsp;
+                    <a href="<?= Url::to('/recibos?socio_id=' . $socio['id']) ?>">Recibos</a>
                     <?php if ($socio['estado'] === 'alta'): ?>
                         &nbsp;|&nbsp;
                         <?= \App\Core\Html::botonPost(Url::to('/socios/baja/' . $socio['id']), 'Dar de baja', '¿Dar de baja a este socio?') ?>

@@ -83,6 +83,17 @@ $router->get('/mi-cuenta', 'CuentaController', 'mostrar');
 $router->post('/mi-cuenta', 'CuentaController', 'cambiarPassword');
 
 // --- Documentos (repositorio por año) ---
+$router->get('/recibos', 'RecibosController', 'index');
+$router->get('/recibos/generar', 'RecibosController', 'mostrarGenerar');
+$router->post('/recibos/generar', 'RecibosController', 'generar');
+$router->get('/recibos/cobrar', 'RecibosController', 'mostrarCobrar');
+$router->post('/recibos/cobrar', 'RecibosController', 'cobrar');
+$router->post('/recibos/impagado/{id}', 'RecibosController', 'impagado');
+$router->post('/recibos/reabrir/{id}', 'RecibosController', 'reabrir');
+$router->post('/recibos/anular/{id}', 'RecibosController', 'anular');
+$router->post('/recibos/deshacer/{id}', 'RecibosController', 'deshacer');
+$router->get('/recibos/pdf/{id}', 'RecibosController', 'pdf');
+
 $router->get('/documentos', 'DocumentosController', 'index');
 $router->get('/documentos/crear', 'DocumentosController', 'mostrarCrear');
 $router->post('/documentos/crear', 'DocumentosController', 'crear');

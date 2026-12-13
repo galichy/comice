@@ -200,3 +200,4 @@ button.enlace:hover { text-decoration: underline; }
 .fila-campo .btn { margin-top: 6px; white-space: nowrap; }
 button.btn.btn-sec, .btn.btn-sec { background: var(--azul-claro); color: var(--azul-oscuro); box-shadow: none; }
 button.btn.btn-sec:hover, .btn.btn-sec:hover { box-shadow: none; background: #DDE5FB; transform: none; }
+[hidden] { display: none !important; }

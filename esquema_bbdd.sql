@@ -44,6 +44,7 @@ CREATE TABLE socios (
   apellidos VARCHAR(150) NOT NULL,
   dni_nie VARCHAR(20),                      -- opcional; solo obligatorio si el socio pide justificante de desgravación
   desgravacion BOOLEAN NOT NULL DEFAULT FALSE, -- el socio solicita certificado para desgravación fiscal
+  cuota DECIMAL(10,2) NULL,                 -- cuota habitual (se propone al generar recibos)
   direccion VARCHAR(255),
   telefono_movil VARCHAR(20) NOT NULL,      -- imprescindible para WhatsApp
   email VARCHAR(150),
@@ -131,16 +132,23 @@ CREATE INDEX idx_movimientos_caja ON movimientos(caja_id);
 
 CREATE TABLE recibos (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  numero VARCHAR(20) NULL,                  -- R-AAAA-NNNN, correlativo por año de emisión
   socio_id INT NOT NULL,
   periodo VARCHAR(20) NOT NULL,             -- ej: '2026-08' o 'Anual 2026'
+  concepto VARCHAR(255) NULL,               -- ej: 'Cuota anual 2026'
   importe DECIMAL(12,2) NOT NULL,
-  estado ENUM('pendiente','enviado','cobrado','impagado') NOT NULL DEFAULT 'pendiente',
+  estado ENUM('pendiente','enviado','cobrado','impagado','anulado') NOT NULL DEFAULT 'pendiente',
   fecha_emision DATE NOT NULL,
   fecha_envio DATETIME NULL,
+  fecha_cobro DATE NULL,
   canal_envio ENUM('whatsapp','email','ambos') NULL,
   movimiento_id INT NULL,                   -- se vincula cuando se cobra
   pdf_path VARCHAR(255),
+  observaciones VARCHAR(255) NULL,
   creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_recibos_numero (numero),
+  KEY idx_recibos_estado (estado),
+  KEY idx_recibos_periodo (periodo),
   FOREIGN KEY (socio_id) REFERENCES socios(id),
   FOREIGN KEY (movimiento_id) REFERENCES movimientos(id)
 ) ENGINE=InnoDB;

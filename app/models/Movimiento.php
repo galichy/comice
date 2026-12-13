@@ -60,7 +60,11 @@ class Movimiento
     public static function crear(array $datos, int $usuarioId): int
     {
         $pdo = Database::getConnection();
-        $pdo->beginTransaction();
+        // Si el llamador ya abrió una transacción (p. ej. cobro de recibos) se une a ella
+        $propia = !$pdo->inTransaction();
+        if ($propia) {
+            $pdo->beginTransaction();
+        }
 
         try {
             $stmt = $pdo->prepare(
@@ -84,10 +88,14 @@ class Movimiento
 
             self::aplicarAlSaldo($pdo, $datos['caja_id'], $datos['tipo'], (float) $datos['importe']);
 
-            $pdo->commit();
+            if ($propia) {
+                $pdo->commit();
+            }
             return $id;
         } catch (Exception $e) {
-            $pdo->rollBack();
+            if ($propia && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }
@@ -99,14 +107,26 @@ class Movimiento
     public static function eliminar(int $id): void
     {
         $pdo = Database::getConnection();
-        $pdo->beginTransaction();
+        $propia = !$pdo->inTransaction();
+        if ($propia) {
+            $pdo->beginTransaction();
+        }
 
         try {
             $mov = self::buscarPorId($id);
             if (!$mov) {
-                $pdo->rollBack();
+                if ($propia) {
+                    $pdo->rollBack();
+                }
                 return;
             }
+
+            // Si el movimiento era el cobro de un recibo, el recibo vuelve a estar pendiente de cobro
+            $pdo->prepare(
+                "UPDATE recibos SET movimiento_id = NULL, fecha_cobro = NULL,
+                        estado = IF(fecha_envio IS NULL, 'pendiente', 'enviado')
+                 WHERE movimiento_id = :id"
+            )->execute(['id' => $id]);
 
             // Efecto inverso al que tuvo al crearse
             $tipoInverso = $mov['tipo'] === 'entrada' ? 'salida' : 'entrada';
@@ -115,7 +135,9 @@ class Movimiento
             $stmt = $pdo->prepare('DELETE FROM movimientos WHERE id = :id');
             $stmt->execute(['id' => $id]);
 
-            $pdo->commit();
+            if ($propia) {
+                $pdo->commit();
+            }
 
             // Borrar el archivo físico del justificante, si tenía uno (fuera de la transacción,
             // ya que no afecta a la integridad de la base de datos)
@@ -126,7 +148,9 @@ class Movimiento
                 }
             }
         } catch (Exception $e) {
-            $pdo->rollBack();
+            if ($propia && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }

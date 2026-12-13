@@ -112,3 +112,15 @@ comunidad-ceuta/
 - Tras **5 contraseñas erróneas seguidas** la cuenta se bloquea 15 minutos (un administrador puede desbloquearla antes).
 - Los formularios de esta parte llevan token CSRF (`app/core/Csrf.php`).
 - `migraciones/007_usuarios_seguridad.sql`: solo si la base se creó con un esquema anterior (columnas de cambio obligatorio y bloqueo). Se ejecuta después de la 006.
+
+## Recibos de cuotas
+
+Menú **Tesorería → Recibos**.
+
+- **Generar recibos** (`/recibos/generar`): eliges periodo (texto libre: «Anual 2026», «2026-09»…), concepto y fecha de emisión; la tabla propone a cada socio en alta su *cuota habitual* (campo «Cuota habitual» de la ficha del socio), editable. Los socios que ya tienen un recibo vigente en ese periodo se omiten, así que se puede repetir sin duplicar. Numeración correlativa por año de emisión: `R-AAAA-NNNN`.
+- **Estados**: pendiente → (enviado) → cobrado · impagado · anulado. Un recibo cobrado no se anula: primero se «deshace el cobro».
+- **Cobrar** (uno o varios marcados): se elige la caja/banco y la fecha; por cada recibo se crea una **entrada** en Movimientos (categoría «Cuota socio») y se actualiza el saldo de la caja. Todo en una transacción (o se cobran todos o ninguno).
+- **Deshacer cobro**: elimina ese movimiento (revierte el saldo) y el recibo vuelve a pendiente. Si alguien borra desde Movimientos el movimiento de un cobro, el recibo también vuelve a pendiente.
+- **PDF** de cada recibo (`/recibos/pdf/{id}`) con el logotipo, sin librerías externas.
+- Permisos: administrador, tesorero y secretaria gestionan; consulta solo ve.
+- Migración para una base ya creada: `migraciones/008_recibos.sql` (después de 005, 006 y 007).

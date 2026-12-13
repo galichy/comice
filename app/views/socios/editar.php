@@ -39,6 +39,9 @@
         <input type="text" name="dni_nie" id="campo-dni" maxlength="20" value="<?= htmlspecialchars($socio['dni_nie'] ?? '') ?>">
     </div>
 
+    <label>Cuota habitual (€) <small class="nota" style="display:inline">(opcional; se propone al generar recibos)</small></label>
+    <input type="text" name="cuota" inputmode="decimal" maxlength="10" value="<?= htmlspecialchars(isset($socio['cuota']) && $socio['cuota'] !== '' ? str_replace('.', ',', (string) $socio['cuota']) : '') ?>">
+
     <label>Teléfono móvil * (imprescindible para WhatsApp)</label>
     <input type="text" name="telefono_movil" value="<?= htmlspecialchars($socio['telefono_movil']) ?>" required>
 

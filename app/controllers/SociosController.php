@@ -108,6 +108,10 @@ class SociosController extends Controller
         if (!empty($datos['desgravacion']) && trim($datos['dni_nie'] ?? '') === '') {
             $errores[] = 'Para emitir justificantes de desgravación fiscal hace falta el DNI/NIE del socio.';
         }
+        $cuota = str_replace(',', '.', trim($datos['cuota'] ?? ''));
+        if ($cuota !== '' && (!is_numeric($cuota) || (float) $cuota < 0)) {
+            $errores[] = 'La cuota debe ser un importe válido (por ejemplo 120 o 120,50).';
+        }
         if (!empty($datos['email']) && !filter_var($datos['email'], FILTER_VALIDATE_EMAIL)) {
             $errores[] = 'El email no tiene un formato válido.';
         }

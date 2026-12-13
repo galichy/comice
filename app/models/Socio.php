@@ -41,10 +41,10 @@ class Socio
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare(
             'INSERT INTO socios
-                (numero_socio, nombre, apellidos, dni_nie, desgravacion, direccion, telefono_movil, email,
+                (numero_socio, nombre, apellidos, dni_nie, desgravacion, cuota, direccion, telefono_movil, email,
                  tratamiento, fecha_nacimiento, fecha_alta, estado, observaciones)
              VALUES
-                (:numero_socio, :nombre, :apellidos, :dni_nie, :desgravacion, :direccion, :telefono_movil, :email,
+                (:numero_socio, :nombre, :apellidos, :dni_nie, :desgravacion, :cuota, :direccion, :telefono_movil, :email,
                  :tratamiento, :fecha_nacimiento, :fecha_alta, :estado, :observaciones)'
         );
         $stmt->execute([
@@ -53,6 +53,7 @@ class Socio
             'apellidos'        => $datos['apellidos'],
             'dni_nie'          => self::textoONulo($datos['dni_nie'] ?? null),
             'desgravacion'     => empty($datos['desgravacion']) ? 0 : 1,
+            'cuota'            => self::importeONulo($datos['cuota'] ?? null),
             'direccion'        => self::textoONulo($datos['direccion'] ?? null),
             'telefono_movil'   => $datos['telefono_movil'],
             'email'            => self::textoONulo($datos['email'] ?? null),
@@ -76,6 +77,7 @@ class Socio
                 apellidos = :apellidos,
                 dni_nie = :dni_nie,
                 desgravacion = :desgravacion,
+                cuota = :cuota,
                 direccion = :direccion,
                 telefono_movil = :telefono_movil,
                 email = :email,
@@ -92,6 +94,7 @@ class Socio
             'apellidos'        => $datos['apellidos'],
             'dni_nie'          => self::textoONulo($datos['dni_nie'] ?? null),
             'desgravacion'     => empty($datos['desgravacion']) ? 0 : 1,
+            'cuota'            => self::importeONulo($datos['cuota'] ?? null),
             'direccion'        => self::textoONulo($datos['direccion'] ?? null),
             'telefono_movil'   => $datos['telefono_movil'],
             'email'            => self::textoONulo($datos['email'] ?? null),
@@ -100,6 +103,13 @@ class Socio
             'estado'           => $datos['estado'],
             'observaciones'    => self::textoONulo($datos['observaciones'] ?? null),
         ]);
+    }
+
+    /** '120' o '120,50' -> 120.50; vacío -> NULL */
+    private static function importeONulo($valor): ?string
+    {
+        $v = str_replace(',', '.', trim((string) ($valor ?? '')));
+        return $v !== '' && is_numeric($v) && (float) $v >= 0 ? number_format((float) $v, 2, '.', '') : null;
     }
 
     /** Cadena vacía -> NULL (importante para columnas UNIQUE como numero_socio) */

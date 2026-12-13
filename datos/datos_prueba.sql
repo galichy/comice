@@ -126,6 +126,13 @@ INSERT INTO recibos (socio_id, periodo, importe, estado, fecha_emision, fecha_en
 (10, 'Anual 2026', 60.00, 'pendiente', '2026-12-01', NULL, NULL, NULL),
 (11, 'Anual 2026', 120.00, 'impagado', '2026-01-15', '2026-01-15 10:09:00', 'email', NULL),
 (12, 'Anual 2026', 120.00, 'pendiente', '2026-12-01', NULL, NULL, NULL);
+-- Número correlativo, concepto y fecha de cobro de los recibos de ejemplo
+UPDATE recibos SET numero = CONCAT('R-', YEAR(fecha_emision), '-', LPAD(id, 4, '0')) WHERE numero IS NULL;
+UPDATE recibos SET concepto = CONCAT('Cuota ', periodo) WHERE concepto IS NULL;
+UPDATE recibos r JOIN movimientos m ON m.id = r.movimiento_id SET r.fecha_cobro = m.fecha WHERE r.estado = 'cobrado';
+-- Cuota habitual de cada socio (el 10 es joven: media cuota; el 12 no tiene fijada)
+UPDATE socios SET cuota = 120.00 WHERE id NOT IN (10, 12);
+UPDATE socios SET cuota = 60.00 WHERE id = 10;
 
 -- ---------- Registro de envíos (ejemplos de recibos ya enviados) ----------
 INSERT INTO envios_log (tipo, recibo_id, socio_id, destinatario, canal, mensaje_enviado, estado, intentos)
