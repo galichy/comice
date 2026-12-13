@@ -30,8 +30,7 @@
                 <td>
                     <a href="<?= Url::to('/aniversarios/editar/' . $a['id']) ?>">Editar</a>
                     &nbsp;|&nbsp;
-                    <a href="<?= Url::to('/aniversarios/eliminar/' . $a['id']) ?>"
-                       onclick="return confirm('¿Eliminar este aniversario? Se borrarán también sus destinatarios.')">Eliminar</a>
+                    <?= \App\Core\Html::botonPost(Url::to('/aniversarios/eliminar/' . $a['id']), 'Eliminar', '¿Eliminar este aniversario? Se borrarán también sus destinatarios.') ?>
                 </td>
             </tr>
         <?php endforeach; ?>

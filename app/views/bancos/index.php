@@ -29,8 +29,7 @@
                 <td>
                     <a href="<?= Url::to('/bancos/editar/' . $banco['id']) ?>">Editar</a>
                     &nbsp;|&nbsp;
-                    <a href="<?= Url::to('/bancos/eliminar/' . $banco['id']) ?>"
-                       onclick="return confirm('¿Eliminar este banco? Solo se puede si no tiene cajas asociadas.')">Eliminar</a>
+                    <?= \App\Core\Html::botonPost(Url::to('/bancos/eliminar/' . $banco['id']), 'Eliminar', '¿Eliminar este banco? Solo se puede si no tiene cajas asociadas.') ?>
                 </td>
             </tr>
         <?php endforeach; ?>

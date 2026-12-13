@@ -12,6 +12,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/config-comunidad') ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Latitud (coordenadas de Ceuta) *</label>
     <input type="text" name="latitud" value="<?= htmlspecialchars($config['latitud'] ?? '') ?>" required>
 

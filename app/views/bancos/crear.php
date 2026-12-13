@@ -8,6 +8,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/bancos/crear') ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Nombre *</label>
     <input type="text" name="nombre" value="<?= htmlspecialchars($datos['nombre'] ?? '') ?>" required placeholder="Ej: CaixaBank">
 

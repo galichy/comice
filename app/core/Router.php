@@ -41,6 +41,15 @@ class Router
             $uriActual = '/';
         }
 
+        // Protección CSRF para TODA petición POST (salvo el login, que aún no tiene sesión).
+        // Si la subida superó post_max_size, PHP descarta el formulario entero: se deja pasar
+        // porque el controlador responde con su propio aviso y no llega a guardar nada.
+        if ($metodoActual === 'POST' && $uriActual !== '/login'
+            && !Csrf::valido() && !\App\Services\DocumentoService::errorSubidaExcedida()) {
+            http_response_code(419);
+            die('La sesión del formulario ha caducado o la petición no es válida. Vuelva atrás, recargue la página e inténtelo de nuevo.');
+        }
+
         foreach ($this->rutas as $ruta) {
             if ($ruta['metodo'] !== $metodoActual) {
                 continue;

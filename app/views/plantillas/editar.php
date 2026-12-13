@@ -20,6 +20,7 @@
 </p>
 
 <form class="formulario" method="POST" action="<?= Url::to('/plantillas/editar/' . $plantilla['id']) ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Canal</label>
     <select name="canal">
         <option value="whatsapp" <?= $plantilla['canal'] === 'whatsapp' ? 'selected' : '' ?>>Solo WhatsApp</option>

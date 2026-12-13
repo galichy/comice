@@ -8,6 +8,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/aniversarios/editar/' . $aniversario['id']) ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Tipo *</label>
     <select name="alcance" required>
         <option value="personal" <?= $aniversario['alcance'] === 'personal' ? 'selected' : '' ?>>Najala (personal)</option>
@@ -60,8 +61,7 @@
                     <td><?= htmlspecialchars($d['socio_apellidos'] . ', ' . $d['socio_nombre']) ?></td>
                     <td><?= htmlspecialchars($d['parentesco'] ?? '') ?></td>
                     <td>
-                        <a href="<?= Url::to('/aniversarios/' . $aniversario['id'] . '/destinatarios/quitar/' . $d['id']) ?>"
-                           onclick="return confirm('¿Quitar este destinatario?')">Quitar</a>
+                        <?= \App\Core\Html::botonPost(Url::to('/aniversarios/' . $aniversario['id'] . '/destinatarios/quitar/' . $d['id']), 'Quitar', '¿Quitar este destinatario?') ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -69,6 +69,7 @@
     </table>
 
     <form method="POST" action="<?= Url::to('/aniversarios/' . $aniversario['id'] . '/destinatarios/agregar') ?>" style="margin-top: 12px;">
+    <?= \App\Core\Csrf::campo() ?>
         <label>Añadir destinatario:
             <select name="socio_id" required>
                 <option value="">-- Selecciona un socio --</option>

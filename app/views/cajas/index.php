@@ -30,11 +30,10 @@
                     <a href="<?= Url::to('/cajas/editar/' . $caja['id']) ?>">Editar</a>
                     <?php if ($caja['activa']): ?>
                         &nbsp;|&nbsp;
-                        <a href="<?= Url::to('/cajas/desactivar/' . $caja['id']) ?>"
-                           onclick="return confirm('¿Desactivar esta caja?')">Desactivar</a>
+                        <?= \App\Core\Html::botonPost(Url::to('/cajas/desactivar/' . $caja['id']), 'Desactivar', '¿Desactivar esta caja?') ?>
                     <?php else: ?>
                         &nbsp;|&nbsp;
-                        <a href="<?= Url::to('/cajas/activar/' . $caja['id']) ?>">Activar</a>
+                        <?= \App\Core\Html::botonPost(Url::to('/cajas/activar/' . $caja['id']), 'Activar', '') ?>
                     <?php endif; ?>
                 </td>
             </tr>

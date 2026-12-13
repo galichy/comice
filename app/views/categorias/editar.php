@@ -8,6 +8,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/categorias/editar/' . $categoria['id']) ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Nombre *</label>
     <input type="text" name="nombre" value="<?= htmlspecialchars($categoria['nombre']) ?>" required>
 

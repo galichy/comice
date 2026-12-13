@@ -12,6 +12,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/socios/editar/' . $socio['id']) ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Nº de orden <small class="nota" style="display:inline">(lo asigna el operador; no es automático)</small></label>
     <input type="text" name="numero_socio" maxlength="20" value="<?= htmlspecialchars($socio['numero_socio'] ?? '') ?>">
 

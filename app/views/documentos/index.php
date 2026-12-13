@@ -116,8 +116,7 @@ $avisos = [
                     &nbsp;|&nbsp; <a href="<?= Url::to('/documentos/ver/' . $d['id'] . '?descargar=1') ?>">Descargar</a>
                     <?php if ($puedeSubir): ?>&nbsp;|&nbsp; <a href="<?= Url::to('/documentos/editar/' . $d['id']) ?>">Editar</a><?php endif; ?>
                     <?php if ($puedeBorrar): ?>
-                        &nbsp;|&nbsp; <a href="<?= Url::to('/documentos/eliminar/' . $d['id']) ?>"
-                           onclick="return confirm('¿Eliminar este documento del repositorio?')">Eliminar</a>
+                        &nbsp;|&nbsp; <?= \App\Core\Html::botonPost(Url::to('/documentos/eliminar/' . $d['id']), 'Eliminar', '¿Eliminar este documento del repositorio?') ?>
                     <?php endif; ?>
                 </td>
             </tr>

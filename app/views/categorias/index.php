@@ -20,8 +20,7 @@
                 <td>
                     <a href="<?= Url::to('/categorias/editar/' . $cat['id']) ?>">Editar</a>
                     &nbsp;|&nbsp;
-                    <a href="<?= Url::to('/categorias/eliminar/' . $cat['id']) ?>"
-                       onclick="return confirm('¿Eliminar esta categoría?')">Eliminar</a>
+                    <?= \App\Core\Html::botonPost(Url::to('/categorias/eliminar/' . $cat['id']), 'Eliminar', '¿Eliminar esta categoría?') ?>
                 </td>
             </tr>
         <?php endforeach; ?>
@@ -42,8 +41,7 @@
                 <td>
                     <a href="<?= Url::to('/categorias/editar/' . $cat['id']) ?>">Editar</a>
                     &nbsp;|&nbsp;
-                    <a href="<?= Url::to('/categorias/eliminar/' . $cat['id']) ?>"
-                       onclick="return confirm('¿Eliminar esta categoría?')">Eliminar</a>
+                    <?= \App\Core\Html::botonPost(Url::to('/categorias/eliminar/' . $cat['id']), 'Eliminar', '¿Eliminar esta categoría?') ?>
                 </td>
             </tr>
         <?php endforeach; ?>

@@ -38,8 +38,7 @@
                     <a href="<?= Url::to('/socios/editar/' . $socio['id']) ?>">Editar</a>
                     <?php if ($socio['estado'] === 'alta'): ?>
                         &nbsp;|&nbsp;
-                        <a href="<?= Url::to('/socios/baja/' . $socio['id']) ?>"
-                           onclick="return confirm('¿Dar de baja a este socio?')">Dar de baja</a>
+                        <?= \App\Core\Html::botonPost(Url::to('/socios/baja/' . $socio['id']), 'Dar de baja', '¿Dar de baja a este socio?') ?>
                     <?php endif; ?>
                 </td>
             </tr>

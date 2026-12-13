@@ -8,6 +8,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/aniversarios/crear') ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Tipo *</label>
     <select name="alcance" required>
         <option value="">-- Selecciona --</option>

@@ -43,8 +43,7 @@ $cuando = function (array $f): string {
                     <a href="<?= Url::to('/festividades/editar/' . $f['id']) ?>">Editar</a>
                     <?php if (!Festividad::esPredefinida($f)): ?>
                         &nbsp;|&nbsp;
-                        <a href="<?= Url::to('/festividades/eliminar/' . $f['id']) ?>"
-                           onclick="return confirm('¿Eliminar este recordatorio?')">Eliminar</a>
+                        <?= \App\Core\Html::botonPost(Url::to('/festividades/eliminar/' . $f['id']), 'Eliminar', '¿Eliminar este recordatorio?') ?>
                     <?php endif; ?>
                 </td>
             </tr>

@@ -60,8 +60,7 @@
                         <a href="<?= Url::to('/movimientos/justificante/' . $mov['id']) ?>" target="_blank">📄 PDF</a>
                         &nbsp;|&nbsp;
                     <?php endif; ?>
-                    <a href="<?= Url::to('/movimientos/eliminar/' . $mov['id']) ?>"
-                       onclick="return confirm('¿Eliminar este movimiento? El saldo de la caja se recalculará.')">Eliminar</a>
+                    <?= \App\Core\Html::botonPost(Url::to('/movimientos/eliminar/' . $mov['id']), 'Eliminar', '¿Eliminar este movimiento? El saldo de la caja se recalculará.') ?>
                 </td>
             </tr>
         <?php endforeach; ?>

@@ -12,6 +12,7 @@ use App\Services\DocumentoService;
 </p>
 
 <form class="formulario" method="POST" action="<?= Url::to('/documentos/editar/' . $doc['id']) ?>">
+    <?= \App\Core\Csrf::campo() ?>
     <?php $esAlta = false; require __DIR__ . '/_form.php'; ?>
     <button type="submit" class="btn">Guardar cambios</button>
     <a href="<?= Url::to('/documentos?anio=' . (int) $doc['anio']) ?>" style="margin-left:14px;">Cancelar</a>

@@ -8,6 +8,7 @@
 <?php endif; ?>
 
 <form class="formulario" method="POST" action="<?= Url::to('/movimientos/crear') ?>" enctype="multipart/form-data">
+    <?= \App\Core\Csrf::campo() ?>
     <label>Caja *</label>
     <select name="caja_id" required>
         <option value="">-- Selecciona --</option>
