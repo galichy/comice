@@ -94,6 +94,14 @@ $router->post('/recibos/anular/{id}', 'RecibosController', 'anular');
 $router->post('/recibos/deshacer/{id}', 'RecibosController', 'deshacer');
 $router->get('/recibos/pdf/{id}', 'RecibosController', 'pdf');
 
+$router->get('/remesas', 'RemesasController', 'index');
+$router->get('/remesas/nueva', 'RemesasController', 'mostrarNueva');
+$router->post('/remesas/nueva', 'RemesasController', 'crear');
+$router->get('/remesas/xml/{id}', 'RemesasController', 'xml');
+$router->post('/remesas/cerrar/{id}', 'RemesasController', 'cerrar');
+$router->post('/remesas/anular/{id}', 'RemesasController', 'anular');
+$router->get('/remesas/{id}', 'RemesasController', 'ver');
+
 $router->get('/documentos', 'DocumentosController', 'index');
 $router->get('/documentos/crear', 'DocumentosController', 'mostrarCrear');
 $router->post('/documentos/crear', 'DocumentosController', 'crear');

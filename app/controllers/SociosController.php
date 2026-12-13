@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\CuentaSocio;
 use App\Models\Socio;
 
 class SociosController extends Controller
@@ -40,7 +41,8 @@ class SociosController extends Controller
         $datos = $_POST;
         $datos['fecha_alta'] = $datos['fecha_alta'] ?? date('Y-m-d');
 
-        Socio::crear($datos);
+        $nuevoId = Socio::crear($datos);
+        CuentaSocio::guardar($nuevoId, (string) ($_POST['iban'] ?? ''), $_POST['titular_cuenta'] ?? null, $_POST['fecha_firma_mandato'] ?? null);
         $this->redirigir('/socios');
     }
 
@@ -54,6 +56,11 @@ class SociosController extends Controller
             die('Socio no encontrado.');
         }
 
+        $cuenta = CuentaSocio::activa((int) $id);
+        $socio['iban'] = $cuenta ? \App\Services\Sepa::formatearIban($cuenta['iban']) : '';
+        $socio['titular_cuenta'] = $cuenta['titular'] ?? '';
+        $socio['fecha_firma_mandato'] = $cuenta['fecha_firma_mandato'] ?? '';
+        $socio['mandato_sepa'] = $cuenta['mandato_sepa'] ?? '';
         $this->render('socios.editar', ['socio' => $socio, 'errores' => []]);
     }
 
@@ -76,6 +83,7 @@ class SociosController extends Controller
         }
 
         Socio::actualizar((int) $id, $_POST);
+        CuentaSocio::guardar((int) $id, (string) ($_POST['iban'] ?? ''), $_POST['titular_cuenta'] ?? null, $_POST['fecha_firma_mandato'] ?? null);
         $this->redirigir('/socios');
     }
 
@@ -108,6 +116,7 @@ class SociosController extends Controller
         if (!empty($datos['desgravacion']) && trim($datos['dni_nie'] ?? '') === '') {
             $errores[] = 'Para emitir justificantes de desgravación fiscal hace falta el DNI/NIE del socio.';
         }
+        $errores = array_merge($errores, CuentaSocio::validar($datos));
         $cuota = str_replace(',', '.', trim($datos['cuota'] ?? ''));
         if ($cuota !== '' && (!is_numeric($cuota) || (float) $cuota < 0)) {
             $errores[] = 'La cuota debe ser un importe válido (por ejemplo 120 o 120,50).';

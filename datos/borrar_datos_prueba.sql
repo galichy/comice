@@ -10,6 +10,7 @@ TRUNCATE TABLE documentos;   -- ojo: borra los registros del repositorio (los PD
 TRUNCATE TABLE envios_log;
 TRUNCATE TABLE ocurrencias_recordatorio;
 TRUNCATE TABLE recibos;
+TRUNCATE TABLE remesas;
 TRUNCATE TABLE movimientos;
 TRUNCATE TABLE aniversario_destinatarios;
 TRUNCATE TABLE aniversarios_hebreos;

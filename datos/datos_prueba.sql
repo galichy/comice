@@ -9,7 +9,9 @@
 SET NAMES utf8mb4;
 
 -- Coordenadas de la comunidad (Plus Code VMPV+R6 Ceuta)
-UPDATE config_comunidad SET latitud = 35.887063, longitud = -5.306937 WHERE id = 1;
+UPDATE config_comunidad SET latitud = 35.887063, longitud = -5.306937,
+  sepa_nombre_acreedor = 'Comunidad Israelita de Ceuta', sepa_cif = 'G00000000',
+  sepa_identificador_acreedor = 'ES12000G00000000' WHERE id = 1;  -- DATOS DE PRUEBA: sustituir por los reales
 
 -- ---------- Usuarios de la aplicación (uno por rol) ----------
 INSERT IGNORE INTO usuarios (nombre, email, password_hash, rol_id, activo)
@@ -45,19 +47,19 @@ UPDATE socios SET desgravacion = 1 WHERE id IN (1, 2, 4, 8, 12);
 UPDATE socios SET numero_socio = CONCAT('N-', LPAD(id * 3, 3, '0')) WHERE numero_socio IS NOT NULL;
 
 -- ---------- Cuentas bancarias de socios (recibos domiciliados) ----------
-INSERT INTO cuentas_bancarias_socio (socio_id, iban, titular, activa, mandato_sepa, fecha_alta) VALUES
-(1, 'ES00 0000 0000 00 0000000001', NULL, 1, 'MANDATO-PRUEBA-001', '2025-01-15'),
-(2, 'ES00 0000 0000 00 0000000002', NULL, 1, 'MANDATO-PRUEBA-002', '2025-01-15'),
-(3, 'ES00 0000 0000 00 0000000003', NULL, 1, 'MANDATO-PRUEBA-003', '2025-01-15'),
-(4, 'ES00 0000 0000 00 0000000004', NULL, 1, 'MANDATO-PRUEBA-004', '2025-01-15'),
-(6, 'ES00 0000 0000 00 0000000006', NULL, 1, 'MANDATO-PRUEBA-006', '2025-01-15'),
-(8, 'ES00 0000 0000 00 0000000008', NULL, 1, 'MANDATO-PRUEBA-008', '2025-01-15'),
-(12, 'ES00 0000 0000 00 0000000012', NULL, 1, 'MANDATO-PRUEBA-012', '2025-01-15');
+INSERT INTO cuentas_bancarias_socio (socio_id, iban, titular, activa, mandato_sepa, fecha_alta, fecha_firma_mandato) VALUES
+(1, 'ES0421000418450000000001', NULL, 1, 'CIC-00001', '2025-01-15', '2025-01-15'),
+(2, 'ES7421000418450000000002', NULL, 1, 'CIC-00002', '2025-01-15', '2025-01-15'),
+(3, 'ES4721000418450000000003', NULL, 1, 'CIC-00003', '2025-01-15', '2025-01-15'),
+(4, 'ES2021000418450000000004', NULL, 1, 'CIC-00004', '2025-01-15', '2025-01-15'),
+(6, 'ES6321000418450000000006', NULL, 1, 'CIC-00006', '2025-01-15', '2025-01-15'),
+(8, 'ES0921000418450000000008', NULL, 1, 'CIC-00008', '2025-01-15', '2025-01-15'),
+(12, 'ES9521000418450000000012', NULL, 1, 'CIC-00012', '2025-01-15', '2025-01-15');
 
 -- ---------- Bancos y cajas ----------
 INSERT INTO bancos (id, nombre, iban_comunidad, observaciones) VALUES
-  (1, 'CaixaBank', 'ES00 0000 0000 00 0000000001', 'Cuenta principal (DATO DE PRUEBA)'),
-  (2, 'Santander', 'ES00 0000 0000 00 0000000002', 'Cuenta de subvenciones (DATO DE PRUEBA)');
+  (1, 'CaixaBank', 'ES91 2100 0418 4502 0005 1332', 'Cuenta principal (DATO DE PRUEBA)'),
+  (2, 'Santander', 'ES79 2100 0813 6101 2345 6789', 'Cuenta de subvenciones (DATO DE PRUEBA)');
 
 INSERT INTO cajas (id, nombre, tipo, banco_id, saldo_actual, activa) VALUES
   (1, 'Banco 1', 'banco', 1, 0, 1),

@@ -124,3 +124,15 @@ Menú **Tesorería → Recibos**.
 - **PDF** de cada recibo (`/recibos/pdf/{id}`) con el logotipo, sin librerías externas.
 - Permisos: administrador, tesorero y secretaria gestionan; consulta solo ve.
 - Migración para una base ya creada: `migraciones/008_recibos.sql` (después de 005, 006 y 007).
+
+## Domiciliación bancaria SEPA (remesas)
+
+Menú **Tesorería → Remesas SEPA** (administrador y tesorero).
+
+1. **Una vez**: en «Config. hebreo» rellena el nombre y el *identificador del acreedor SEPA* (lo da el banco al contratar adeudos directos; formato `ES12000G12345678`), y en «Bancos» el IBAN de la comunidad.
+2. **Por socio**: en su ficha, apartado «Domiciliación bancaria»: IBAN (se valida), fecha de firma de la orden de domiciliación y, si procede, titular. La referencia del mandato se asigna sola (`CIC-00001`) y no cambia aunque cambie el IBAN. Hay que **conservar la orden firmada** (se puede guardar en Documentos).
+3. **Nueva remesa**: eliges banco, fecha de cobro (día laborable) y los recibos pendientes de socios con domiciliación completa. Se descarga el fichero XML (`pain.008.001.02`, esquema CORE) y se sube a la banca electrónica del banco.
+4. **Cerrar remesa** cuando el banco haya cobrado: se marcan los recibos devueltos (pasan a *impagado*) y el resto se cobra, con su entrada en Movimientos. Una remesa pendiente se puede anular y sus recibos quedan libres.
+- Secuencia: `FRST` la primera vez que se cobra a un socio y `RCUR` después (se decide al generar el fichero).
+- Migración para una base ya creada: `migraciones/009_sepa_remesas.sql` (después de 008).
+- **Importante**: el fichero no se ha podido validar contra el XSD oficial desde el entorno de desarrollo; el primer envío conviene hacerlo con un único recibo pequeño y comprobar que el banco lo acepta.

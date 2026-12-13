@@ -22,7 +22,10 @@ class ConfigComunidad
                 longitud = :longitud,
                 minutos_antelacion_velas = :minutos_antelacion_velas,
                 hora_envio_recordatorio_shabat = :hora_envio_recordatorio_shabat,
-                dia_envio_recordatorio_shabat = :dia_envio_recordatorio_shabat
+                dia_envio_recordatorio_shabat = :dia_envio_recordatorio_shabat,
+                sepa_nombre_acreedor = :sepa_nombre_acreedor,
+                sepa_cif = :sepa_cif,
+                sepa_identificador_acreedor = :sepa_identificador_acreedor
              WHERE id = 1'
         );
         $stmt->execute([
@@ -31,6 +34,9 @@ class ConfigComunidad
             'minutos_antelacion_velas'       => $datos['minutos_antelacion_velas'],
             'hora_envio_recordatorio_shabat' => $datos['hora_envio_recordatorio_shabat'],
             'dia_envio_recordatorio_shabat'  => $datos['dia_envio_recordatorio_shabat'],
+            'sepa_nombre_acreedor'           => trim((string) ($datos['sepa_nombre_acreedor'] ?? '')) ?: null,
+            'sepa_cif'                       => strtoupper(trim((string) ($datos['sepa_cif'] ?? ''))) ?: null,
+            'sepa_identificador_acreedor'    => strtoupper(preg_replace('/\s+/', '', (string) ($datos['sepa_identificador_acreedor'] ?? ''))) ?: null,
         ]);
     }
 }

@@ -215,7 +215,10 @@ class Recibo
     public static function cobrar(array $ids, int $cajaId, string $fecha, int $usuarioId): int
     {
         $pdo = Database::getConnection();
-        $pdo->beginTransaction();
+        $propia = !$pdo->inTransaction();   // dentro de una remesa se une a su transacción
+        if ($propia) {
+            $pdo->beginTransaction();
+        }
         try {
             $cat = $pdo->query("SELECT id FROM categorias_movimiento WHERE nombre = 'Cuota socio' AND tipo = 'entrada' LIMIT 1")->fetchColumn();
             $sel = $pdo->prepare(self::SELECT . ' WHERE r.id = :id FOR UPDATE');
@@ -243,10 +246,14 @@ class Recibo
                 $upd->execute(['mov' => $movId, 'fecha' => $fecha, 'id' => $id]);
                 $n++;
             }
-            $pdo->commit();
+            if ($propia) {
+                $pdo->commit();
+            }
             return $n;
         } catch (\Throwable $e) {
-            $pdo->rollBack();
+            if ($propia && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }

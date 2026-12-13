@@ -37,5 +37,14 @@
     <input type="time" name="hora_envio_recordatorio_shabat" value="<?= htmlspecialchars(substr($config['hora_envio_recordatorio_shabat'] ?? '10:00:00', 0, 5)) ?>">
     <p style="color:#777; font-size: 12px;">Nota: el cron se ejecuta una vez al día (normalmente por la mañana); este campo queda guardado para cuando se afine la hora exacta del envío.</p>
 
+    <h2 style="margin-top:22px">Datos del acreedor para domiciliaciones (SEPA)</h2>
+    <p class="nota">Los facilita el banco al contratar el servicio de adeudos directos. Sin ellos no se pueden generar remesas.</p>
+    <label>Nombre del acreedor</label>
+    <input type="text" name="sepa_nombre_acreedor" maxlength="70" value="<?= htmlspecialchars($config['sepa_nombre_acreedor'] ?? '') ?>" placeholder="Comunidad Israelita de Ceuta">
+    <label>CIF</label>
+    <input type="text" name="sepa_cif" maxlength="20" value="<?= htmlspecialchars($config['sepa_cif'] ?? '') ?>">
+    <label>Identificador del acreedor SEPA</label>
+    <input type="text" name="sepa_identificador_acreedor" maxlength="35" value="<?= htmlspecialchars($config['sepa_identificador_acreedor'] ?? '') ?>" placeholder="ES12000G12345678">
+
     <button type="submit" class="btn">Guardar</button>
 </form>

@@ -60,6 +60,23 @@
         <option value="baja" <?= $socio['estado'] === 'baja' ? 'selected' : '' ?>>Baja</option>
     </select>
 
+    <h2 style="margin-top:22px">Domiciliación bancaria (SEPA)</h2>
+    <p class="nota">Solo si el socio paga los recibos por domiciliación. Deja el IBAN vacío si no. Hace falta la orden de domiciliación firmada por el socio.</p>
+    <label>IBAN</label>
+    <input type="text" name="iban" maxlength="40" value="<?= htmlspecialchars($socio['iban'] ?? '') ?>" placeholder="ES00 0000 0000 0000 0000 0000" autocomplete="off">
+    <div class="dos-col">
+        <div>
+            <label>Fecha de firma del mandato</label>
+            <input type="date" name="fecha_firma_mandato" max="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($socio['fecha_firma_mandato'] ?? '') ?>">
+        </div>
+        <div>
+            <label>Titular de la cuenta (si no es el socio)</label>
+            <input type="text" name="titular_cuenta" maxlength="150" value="<?= htmlspecialchars($socio['titular_cuenta'] ?? '') ?>">
+        </div>
+    </div>
+    <?php if (!empty($socio['mandato_sepa'])): ?><p class="nota">Referencia del mandato: <strong><?= htmlspecialchars($socio['mandato_sepa']) ?></strong></p><?php endif; ?>
+
+
     <label>Observaciones</label>
     <textarea name="observaciones" rows="3"><?= htmlspecialchars($socio['observaciones'] ?? '') ?></textarea>
 

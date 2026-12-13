@@ -101,7 +101,7 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--azul-medio); box-shadow: 0 0 0 3px rgba(47, 82, 199, .18); }
 input[type="checkbox"], input[type="radio"] { width: auto; margin-right: 8px; }
 form.formulario button[type="submit"] { margin-top: 22px; }
-main > form:not(.formulario) { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 16px; box-shadow: var(--sombra); margin-bottom: 4px !important; }
+main > form:not(.formulario):not(.en-linea) { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 16px; box-shadow: var(--sombra); margin-bottom: 4px !important; }
 main > form:not(.formulario) label { margin: 0 !important; font-weight: 700; font-size: 13px; color: var(--texto-suave); }
 main > form:not(.formulario) select { width: auto; min-width: 170px; margin-left: 6px; }
 

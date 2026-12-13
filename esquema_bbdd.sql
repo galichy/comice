@@ -69,6 +69,7 @@ CREATE TABLE cuentas_bancarias_socio (
   titular VARCHAR(150),                     -- si es distinto al socio
   activa BOOLEAN NOT NULL DEFAULT TRUE,
   mandato_sepa VARCHAR(50),                 -- referencia de mandato SEPA si aplica
+  fecha_firma_mandato DATE NULL,            -- fecha en que el socio firmó la orden de domiciliación
   fecha_alta DATE NOT NULL DEFAULT (CURRENT_DATE),
   FOREIGN KEY (socio_id) REFERENCES socios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -130,6 +131,22 @@ CREATE INDEX idx_movimientos_caja ON movimientos(caja_id);
 -- RECIBOS / CUOTAS (para el envío por WhatsApp/email)
 -- =====================================================================
 
+-- Remesas de domiciliación SEPA (fichero pain.008 que se sube a la banca electrónica)
+CREATE TABLE remesas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  referencia VARCHAR(35) NOT NULL,            -- REM-AAAA-NNN (también es el MsgId del fichero)
+  banco_id INT NOT NULL,                      -- banco de la comunidad donde se abonan los cobros
+  fecha_cobro DATE NOT NULL,                  -- fecha de adeudo solicitada
+  num_recibos INT NOT NULL DEFAULT 0,
+  total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  estado ENUM('generada','cerrada','anulada') NOT NULL DEFAULT 'generada',
+  creado_por INT NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  cerrada_en DATETIME NULL,
+  UNIQUE KEY uq_remesas_referencia (referencia),
+  FOREIGN KEY (banco_id) REFERENCES bancos(id)
+) ENGINE=InnoDB;
+
 CREATE TABLE recibos (
   id INT AUTO_INCREMENT PRIMARY KEY,
   numero VARCHAR(20) NULL,                  -- R-AAAA-NNNN, correlativo por año de emisión
@@ -143,6 +160,7 @@ CREATE TABLE recibos (
   fecha_cobro DATE NULL,
   canal_envio ENUM('whatsapp','email','ambos') NULL,
   movimiento_id INT NULL,                   -- se vincula cuando se cobra
+  remesa_id INT NULL,                       -- remesa de domiciliación en la que viaja
   pdf_path VARCHAR(255),
   observaciones VARCHAR(255) NULL,
   creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -150,7 +168,9 @@ CREATE TABLE recibos (
   KEY idx_recibos_estado (estado),
   KEY idx_recibos_periodo (periodo),
   FOREIGN KEY (socio_id) REFERENCES socios(id),
-  FOREIGN KEY (movimiento_id) REFERENCES movimientos(id)
+  KEY idx_recibos_remesa (remesa_id),
+  FOREIGN KEY (movimiento_id) REFERENCES movimientos(id),
+  FOREIGN KEY (remesa_id) REFERENCES remesas(id)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -193,6 +213,9 @@ CREATE TABLE config_comunidad (
   minutos_antelacion_velas INT NOT NULL DEFAULT 30,  -- minutos antes de puesta de sol
   hora_envio_recordatorio_shabat TIME NOT NULL DEFAULT '10:00:00',
   dia_envio_recordatorio_shabat ENUM('domingo','lunes','martes','miercoles','jueves','viernes') NOT NULL DEFAULT 'jueves',
+  sepa_nombre_acreedor VARCHAR(70) NULL,        -- datos del acreedor para las remesas de domiciliación
+  sepa_cif VARCHAR(20) NULL,
+  sepa_identificador_acreedor VARCHAR(35) NULL, -- ES + 2 dígitos de control + 3 letras/dígitos + CIF
   CONSTRAINT chk_config_singleton CHECK (id = 1)
 ) ENGINE=InnoDB;
 

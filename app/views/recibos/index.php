@@ -83,7 +83,7 @@ $errores = [
 
 <?php /* Formulario del cobro en lote: las casillas y el botón se enlazan con form="lote" para no anidar formularios
          (los botones de acción de cada fila son formularios POST propios). */ ?>
-<form id="lote" method="GET" action="<?= Url::to('/recibos/cobrar') ?>"></form>
+<form id="lote" class="en-linea" method="GET" action="<?= Url::to('/recibos/cobrar') ?>"></form>
 <div class="tabla-scroll">
 <table>
     <thead>
