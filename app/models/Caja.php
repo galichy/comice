@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 
 class Caja
@@ -48,7 +49,9 @@ class Caja
             'banco_id'     => $bancoId,
             'saldo_actual' => $datos['saldo_actual'] !== '' ? $datos['saldo_actual'] : 0,
         ]);
-        return (int) $pdo->lastInsertId();
+        $nuevo = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'caja', $nuevo, 'Caja creada: ' . $datos['nombre'] . ' (saldo inicial ' . number_format((float) ($datos['saldo_actual'] !== '' ? $datos['saldo_actual'] : 0), 2, ',', '.') . ' €)');
+        return $nuevo;
     }
 
     /**
@@ -60,6 +63,7 @@ class Caja
     {
         $pdo = Database::getConnection();
         $bancoId = $datos['tipo'] === 'banco' ? ($datos['banco_id'] ?: null) : null;
+        $antes = self::buscarPorId($id);
 
         $stmt = $pdo->prepare(
             'UPDATE cajas SET nombre = :nombre, tipo = :tipo, banco_id = :banco_id
@@ -71,6 +75,13 @@ class Caja
             'tipo'     => $datos['tipo'],
             'banco_id' => $bancoId,
         ]);
+        if ($antes) {
+            [$txt, $a, $d] = Auditoria::diferencias($antes, ['nombre' => $datos['nombre'], 'tipo' => $datos['tipo'], 'banco_id' => $bancoId],
+                ['nombre' => 'Nombre', 'tipo' => 'Tipo', 'banco_id' => 'Banco (id)']);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'caja', $id, 'Caja ' . $antes['nombre'] . ' — ' . $txt, $a, $d);
+            }
+        }
     }
 
     public static function cambiarEstado(int $id, bool $activa): void
@@ -78,5 +89,7 @@ class Caja
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare('UPDATE cajas SET activa = :activa WHERE id = :id');
         $stmt->execute(['id' => $id, 'activa' => $activa ? 1 : 0]);
+        $c = self::buscarPorId($id);
+        Auditoria::registrar('estado', 'caja', $id, 'Caja ' . ($c['nombre'] ?? '#' . $id) . ($activa ? ' activada' : ' desactivada')); 
     }
 }

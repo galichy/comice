@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use App\Services\Sepa;
 
@@ -36,6 +37,8 @@ class CuentaSocio
         if ($iban === '') {
             if ($actual) {
                 $pdo->prepare('UPDATE cuentas_bancarias_socio SET activa = 0 WHERE socio_id = :s')->execute(['s' => $socioId]);
+                Auditoria::registrar('modificar', 'socio', $socioId, 'Domiciliación retirada (IBAN ' . Auditoria::enmascararIban($actual['iban']) . ')',
+                    ['IBAN' => Auditoria::enmascararIban($actual['iban'])], ['IBAN' => '']);
             }
             return;
         }
@@ -47,12 +50,21 @@ class CuentaSocio
                 'UPDATE cuentas_bancarias_socio SET iban = :iban, titular = :t, fecha_firma_mandato = :f,
                         mandato_sepa = COALESCE(NULLIF(mandato_sepa, \'\'), :m) WHERE id = :id'
             )->execute(['iban' => $iban, 't' => $titular, 'f' => $fechaFirma, 'm' => self::nuevaReferencia($socioId), 'id' => $actual['id']]);
+            [$txt, $a, $d] = Auditoria::diferencias(
+                ['iban' => Auditoria::enmascararIban($actual['iban']), 'titular' => $actual['titular'], 'firma' => $actual['fecha_firma_mandato']],
+                ['iban' => Auditoria::enmascararIban($iban), 'titular' => $titular, 'firma' => $fechaFirma],
+                ['iban' => 'IBAN', 'titular' => 'Titular de la cuenta', 'firma' => 'Fecha de firma del mandato']
+            );
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'socio', $socioId, 'Domiciliación del socio nº ' . $socioId . ' — ' . $txt, $a, $d);
+            }
             return;
         }
         $pdo->prepare(
             'INSERT INTO cuentas_bancarias_socio (socio_id, iban, titular, activa, mandato_sepa, fecha_firma_mandato)
              VALUES (:s, :iban, :t, 1, :m, :f)'
         )->execute(['s' => $socioId, 'iban' => $iban, 't' => $titular, 'm' => self::nuevaReferencia($socioId), 'f' => $fechaFirma]);
+        Auditoria::registrar('modificar', 'socio', $socioId, 'Domiciliación alta para el socio nº ' . $socioId . ' (IBAN ' . Auditoria::enmascararIban($iban) . ', mandato ' . self::nuevaReferencia($socioId) . ')');
     }
 
     /** Valida los campos del formulario; devuelve la lista de errores. */

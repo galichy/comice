@@ -11,7 +11,8 @@ SET NAMES utf8mb4;
 -- Coordenadas de la comunidad (Plus Code VMPV+R6 Ceuta)
 UPDATE config_comunidad SET latitud = 35.887063, longitud = -5.306937,
   sepa_nombre_acreedor = 'Comunidad Israelita de Ceuta', sepa_cif = 'G00000000',
-  sepa_identificador_acreedor = 'ES12000G00000000' WHERE id = 1;  -- DATOS DE PRUEBA: sustituir por los reales
+  sepa_identificador_acreedor = 'ES12000G00000000',
+  certificado_firmante = 'Nombre Apellidos (PRUEBA)', certificado_cargo = 'Tesorero' WHERE id = 1;  -- DATOS DE PRUEBA: sustituir por los reales
 
 -- ---------- Usuarios de la aplicación (uno por rol) ----------
 INSERT IGNORE INTO usuarios (nombre, email, password_hash, rol_id, activo)

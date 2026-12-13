@@ -136,3 +136,22 @@ Menú **Tesorería → Remesas SEPA** (administrador y tesorero).
 - Secuencia: `FRST` la primera vez que se cobra a un socio y `RCUR` después (se decide al generar el fichero).
 - Migración para una base ya creada: `migraciones/009_sepa_remesas.sql` (después de 008).
 - **Importante**: el fichero no se ha podido validar contra el XSD oficial desde el entorno de desarrollo; el primer envío conviene hacerlo con un único recibo pequeño y comprobar que el banco lo acepta.
+
+## Historial de cambios (auditoría)
+
+Todo cambio relevante queda anotado automáticamente: quién, cuándo, qué y, en las modificaciones, el valor anterior y el nuevo (socios, cuentas bancarias, movimientos, recibos, remesas, usuarios, bancos, cajas, categorías, documentos, configuración, certificados y accesos/cierres de sesión, incluidos los intentos fallidos).
+- Solo el **administrador** puede consultarlo (menú Administración → Historial), filtrarlo y exportarlo a CSV. Las exportaciones también se anotan.
+- Es de solo inserción: no hay pantalla para editar ni borrar.
+- Nunca se guardan contraseñas, y los IBAN se registran enmascarados.
+- Contiene datos personales: conviene fijar con el DPD/asesor cuánto tiempo se conserva.
+
+## Certificados de aportaciones (desgravación fiscal)
+
+Menú Tesorería → Certificados. Por año, lista los socios con «solicita justificante de desgravación» y suma sus entradas en Movimientos. «Emitir PDF» genera el certificado con numeración `C-AAAA-NNN`; si se vuelve a emitir, conserva el número y actualiza el importe. Requiere DNI/NIE del socio y, en Config. hebreo, el CIF y el firmante.
+El párrafo sobre el régimen fiscal (Ley 49/2002) es opcional y **no se añade por defecto**: confirmad con el asesor si la comunidad está acogida y con qué redacción.
+
+## Panel de inicio
+
+Muestra recibos pendientes de cobro, impagados (con los cinco más antiguos) y remesas por cerrar.
+
+Migración nueva: `010_auditoria_certificados.sql` (importar después de la 009).

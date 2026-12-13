@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use PDO;
 use Exception;
@@ -87,6 +88,10 @@ class Movimiento
             $id = (int) $pdo->lastInsertId();
 
             self::aplicarAlSaldo($pdo, $datos['caja_id'], $datos['tipo'], (float) $datos['importe']);
+            Auditoria::registrar('crear', 'movimiento', $id,
+                ($datos['tipo'] === 'entrada' ? 'Entrada' : 'Salida') . ' de ' . number_format((float) $datos['importe'], 2, ',', '.') . ' € · ' . $datos['concepto']
+                . ' · caja nº ' . $datos['caja_id'] . ' · ' . $datos['fecha'],
+                null, ['tipo' => $datos['tipo'], 'importe' => $datos['importe'], 'concepto' => $datos['concepto'], 'caja_id' => $datos['caja_id'], 'fecha' => $datos['fecha']]);
 
             if ($propia) {
                 $pdo->commit();
@@ -134,6 +139,10 @@ class Movimiento
 
             $stmt = $pdo->prepare('DELETE FROM movimientos WHERE id = :id');
             $stmt->execute(['id' => $id]);
+            Auditoria::registrar('eliminar', 'movimiento', $id,
+                'Movimiento eliminado: ' . ($mov['tipo'] === 'entrada' ? 'entrada' : 'salida') . ' de ' . number_format((float) $mov['importe'], 2, ',', '.') . ' € · ' . $mov['concepto']
+                . ' · ' . $mov['fecha'] . ' (saldo de la caja revertido)',
+                ['tipo' => $mov['tipo'], 'importe' => $mov['importe'], 'concepto' => $mov['concepto'], 'caja_id' => $mov['caja_id'], 'fecha' => $mov['fecha']], null);
 
             if ($propia) {
                 $pdo->commit();

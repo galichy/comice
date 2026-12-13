@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use PDOException;
 
@@ -35,12 +36,15 @@ class Banco
             'iban_comunidad' => $datos['iban_comunidad'] ?: null,
             'observaciones'  => $datos['observaciones'] ?: null,
         ]);
-        return (int) $pdo->lastInsertId();
+        $nuevo = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'banco', $nuevo, 'Banco creado: ' . $datos['nombre']);
+        return $nuevo;
     }
 
     public static function actualizar(int $id, array $datos): void
     {
         $pdo = Database::getConnection();
+        $antes = self::buscarPorId($id);
         $stmt = $pdo->prepare(
             'UPDATE bancos SET nombre = :nombre, iban_comunidad = :iban_comunidad, observaciones = :observaciones
              WHERE id = :id'
@@ -51,6 +55,13 @@ class Banco
             'iban_comunidad' => $datos['iban_comunidad'] ?: null,
             'observaciones'  => $datos['observaciones'] ?: null,
         ]);
+        if ($antes) {
+            [$txt, $a, $d] = Auditoria::diferencias($antes, ['nombre' => $datos['nombre'], 'iban_comunidad' => $datos['iban_comunidad'] ?: null, 'observaciones' => $datos['observaciones'] ?: null],
+                ['nombre' => 'Nombre', 'iban_comunidad' => 'IBAN de la comunidad', 'observaciones' => 'Observaciones']);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'banco', $id, 'Banco ' . $antes['nombre'] . ' — ' . $txt, $a, $d);
+            }
+        }
     }
 
     /**
@@ -62,8 +73,10 @@ class Banco
     {
         $pdo = Database::getConnection();
         try {
+            $b = self::buscarPorId($id);
             $stmt = $pdo->prepare('DELETE FROM bancos WHERE id = :id');
             $stmt->execute(['id' => $id]);
+            Auditoria::registrar('eliminar', 'banco', $id, 'Banco eliminado: ' . ($b['nombre'] ?? '#' . $id));
             return true;
         } catch (PDOException $e) {
             // Error 1451 = no se puede borrar por restricción de clave foránea

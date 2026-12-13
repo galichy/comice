@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use PDO;
 
@@ -105,6 +106,7 @@ class Remesa
             foreach ($elegidos as $r) {
                 $upd->execute(['r' => $remesaId, 'id' => $r['id']]);
             }
+            Auditoria::registrar('crear', 'remesa', $remesaId, 'Remesa ' . $ref . ' creada: ' . count($elegidos) . ' recibos por ' . number_format($total, 2, ',', '.') . ' €, cobro el ' . $fechaCobro);
             $pdo->commit();
             return $remesaId;
         } catch (\Throwable $e) {
@@ -125,6 +127,8 @@ class Remesa
             return false;
         }
         $pdo->prepare('UPDATE recibos SET remesa_id = NULL WHERE remesa_id = :id')->execute(['id' => $id]);
+        $r = self::buscar($id);
+        Auditoria::registrar('estado', 'remesa', $id, 'Remesa ' . ($r['referencia'] ?? '#' . $id) . ' anulada');
         $pdo->commit();
         return true;
     }
@@ -158,6 +162,8 @@ class Remesa
             }
             $nCob = $cobrar ? Recibo::cobrar($cobrar, $cajaId, $fecha, $usuarioId) : 0;
             $pdo->prepare("UPDATE remesas SET estado = 'cerrada', cerrada_en = NOW() WHERE id = :id")->execute(['id' => $id]);
+            $rem = self::buscar($id);
+            Auditoria::registrar('estado', 'remesa', $id, 'Remesa ' . ($rem['referencia'] ?? '#' . $id) . ' cerrada: ' . $nCob . ' cobrados, ' . $nDev . ' devueltos');
             $pdo->commit();
             return ['cobrados' => $nCob, 'devueltos' => $nDev];
         } catch (\Throwable $e) {

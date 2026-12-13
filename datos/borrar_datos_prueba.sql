@@ -9,6 +9,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE documentos;   -- ojo: borra los registros del repositorio (los PDF siguen en storage/documentos)
 TRUNCATE TABLE envios_log;
 TRUNCATE TABLE ocurrencias_recordatorio;
+TRUNCATE TABLE certificados;
+TRUNCATE TABLE auditoria;
 TRUNCATE TABLE recibos;
 TRUNCATE TABLE remesas;
 TRUNCATE TABLE movimientos;

@@ -30,6 +30,21 @@ class DashboardController extends Controller
 
         $ultimos = array_slice(Movimiento::listarTodos(), 0, 6);
 
+        $recibos = ['pendiente' => ['n' => 0, 'total' => 0.0], 'impagado' => ['n' => 0, 'total' => 0.0]];
+        $impagados = [];
+        $remesasAbiertas = 0;
+        try {
+            foreach ($pdo->query("SELECT CASE WHEN estado = 'impagado' THEN 'impagado' ELSE 'pendiente' END AS g, COUNT(*) n, COALESCE(SUM(importe),0) t
+                                  FROM recibos WHERE estado IN ('pendiente','enviado','impagado') GROUP BY g")->fetchAll() as $r) {
+                $recibos[$r['g']] = ['n' => (int) $r['n'], 'total' => (float) $r['t']];
+            }
+            $impagados = $pdo->query("SELECT r.id, r.numero, r.importe, r.fecha_emision, s.nombre, s.apellidos FROM recibos r JOIN socios s ON s.id = r.socio_id
+                                      WHERE r.estado = 'impagado' ORDER BY r.fecha_emision, r.id LIMIT 5")->fetchAll();
+            $remesasAbiertas = (int) $pdo->query("SELECT COUNT(*) FROM remesas WHERE estado = 'generada'")->fetchColumn();
+        } catch (\Throwable $e) {
+            // tablas de recibos o remesas aún sin migrar: el panel sigue funcionando sin este bloque
+        }
+
         $this->render('dashboard.index', [
             'usuario'        => Auth::usuarioActual(),
             'cajas'          => $cajas,
@@ -39,6 +54,9 @@ class DashboardController extends Controller
             'mesEntradas'    => (float) $mes['entradas'],
             'mesSalidas'     => (float) $mes['salidas'],
             'ultimos'        => $ultimos,
+            'recibos'        => $recibos,
+            'impagados'      => $impagados,
+            'remesasAbiertas' => $remesasAbiertas,
         ]);
     }
 }

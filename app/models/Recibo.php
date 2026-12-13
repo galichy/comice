@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use PDO;
 
@@ -187,6 +188,12 @@ class Recibo
                 ]);
                 $creados++;
             }
+            if ($creados > 0) {
+                $nuevos = array_filter($items, fn($i) => !isset($yaTienen[(int) $i['socio_id']]));
+                $totalImp = array_sum(array_map(fn($i) => (float) $i['importe'], $nuevos));
+                Auditoria::registrar('crear', 'recibo', null, 'Generados ' . $creados . ' recibos del periodo «' . $periodo . '» (' . $concepto . ') por '
+                    . number_format($totalImp, 2, ',', '.') . ' €' . ($omitidos ? ' · ' . $omitidos . ' omitidos por duplicado' : ''));
+            }
             $pdo->commit();
             return ['creados' => $creados, 'omitidos' => $omitidos];
         } catch (\Throwable $e) {
@@ -244,6 +251,8 @@ class Recibo
                     'fecha'        => $fecha,
                 ], $usuarioId);
                 $upd->execute(['mov' => $movId, 'fecha' => $fecha, 'id' => $id]);
+                Auditoria::registrar('cobrar', 'recibo', $id, 'Recibo ' . $r['numero'] . ' cobrado: ' . number_format((float) $r['importe'], 2, ',', '.') . ' € de '
+                    . $r['socio_apellidos'] . ', ' . $r['socio_nombre'] . ' (caja nº ' . $cajaId . ', ' . $fecha . ')');
                 $n++;
             }
             if ($propia) {
@@ -266,6 +275,7 @@ class Recibo
             return false;
         }
         Movimiento::eliminar((int) $r['movimiento_id']);
+        Auditoria::registrar('estado', 'recibo', $id, 'Cobro deshecho del recibo ' . $r['numero'] . ' (' . $r['socio_apellidos'] . ', ' . $r['socio_nombre'] . ')');
         return true;
     }
 
@@ -277,7 +287,13 @@ class Recibo
         $marcas = implode(',', array_fill(0, count($desde), '?'));
         $stmt = Database::getConnection()->prepare("UPDATE recibos SET estado = ? WHERE id = ? AND estado IN ($marcas)");
         $stmt->execute(array_merge([$nuevo, $id], $desde));
-        return $stmt->rowCount() > 0;
+        $hecho = $stmt->rowCount() > 0;
+        if ($hecho) {
+            $r = self::buscarPorId($id);
+            Auditoria::registrar('estado', 'recibo', $id, 'Recibo ' . ($r['numero'] ?? '#' . $id) . ' → ' . (self::ESTADOS[$nuevo] ?? $nuevo)
+                . ($r ? ' (' . $r['socio_apellidos'] . ', ' . $r['socio_nombre'] . ')' : ''));
+        }
+        return $hecho;
     }
 
     public static function marcarImpagado(int $id): bool

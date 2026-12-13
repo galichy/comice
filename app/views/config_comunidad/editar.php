@@ -46,5 +46,14 @@
     <label>Identificador del acreedor SEPA</label>
     <input type="text" name="sepa_identificador_acreedor" maxlength="35" value="<?= htmlspecialchars($config['sepa_identificador_acreedor'] ?? '') ?>" placeholder="ES12000G12345678">
 
+    <h2 style="margin-top:22px">Certificados de aportaciones (desgravación fiscal)</h2>
+    <label>Firmante</label>
+    <input type="text" name="certificado_firmante" maxlength="100" value="<?= htmlspecialchars($config['certificado_firmante'] ?? '') ?>" placeholder="Nombre y apellidos de quien firma">
+    <label>Cargo</label>
+    <input type="text" name="certificado_cargo" maxlength="100" value="<?= htmlspecialchars($config['certificado_cargo'] ?? '') ?>" placeholder="Tesorero / Presidente…">
+    <label>Párrafo sobre el régimen fiscal de la entidad (opcional)</label>
+    <textarea name="certificado_texto_legal" rows="4" placeholder="Si la comunidad está acogida a la Ley 49/2002, indíquelo aquí con la redacción que os confirme vuestro asesor."><?= htmlspecialchars($config['certificado_texto_legal'] ?? '') ?></textarea>
+    <p class="nota">Se añade tal cual al certificado. Si lo dejas vacío, el certificado no menciona ningún régimen fiscal.</p>
+
     <button type="submit" class="btn">Guardar</button>
 </form>

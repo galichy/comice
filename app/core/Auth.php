@@ -40,10 +40,12 @@ class Auth
         $usuario = Usuario::buscarPorEmail($email);
 
         if (!$usuario || !$usuario['activo']) {
+            Auditoria::registrar('acceso', 'sesion', null, 'Intento de acceso fallido: ' . mb_substr($email, 0, 100) . ($usuario ? ' (cuenta desactivada)' : ' (usuario desconocido)'));
             return false;
         }
 
         if (Usuario::estaBloqueado($usuario)) {
+            Auditoria::registrar('acceso', 'sesion', (int) $usuario['id'], 'Intento de acceso con la cuenta bloqueada: ' . $usuario['email'], null, null, ['id' => (int) $usuario['id'], 'nombre' => $usuario['nombre'], 'email' => $usuario['email']]);
             self::$mensajeError = 'Cuenta bloqueada temporalmente por demasiados intentos. Espere '
                 . Usuario::MINUTOS_BLOQUEO . ' minutos o pida a un administrador que la desbloquee.';
             return false;
@@ -58,6 +60,7 @@ class Auth
             if ($conBloqueo) {
                 Usuario::registrarFallo((int) $usuario['id']);
             }
+            Auditoria::registrar('acceso', 'sesion', (int) $usuario['id'], 'Contraseña incorrecta para ' . $usuario['email'], null, null, ['id' => (int) $usuario['id'], 'nombre' => $usuario['nombre'], 'email' => $usuario['email']]);
             return false;
         }
 
@@ -68,6 +71,7 @@ class Auth
         }
         Usuario::actualizarUltimoAcceso((int) $usuario['id']);
         self::$cacheCargada = false;
+        Auditoria::registrar('acceso', 'sesion', (int) $usuario['id'], 'Inicio de sesión', null, null, ['id' => (int) $usuario['id'], 'nombre' => $usuario['nombre'], 'email' => $usuario['email']]);
 
         return true;
     }

@@ -36,6 +36,9 @@ class AuthController extends Controller
 
     public function logout(): void
     {
+        if (Auth::usuarioActual()) {
+            \App\Core\Auditoria::registrar('acceso', 'sesion', Auth::usuarioActual()['id'], 'Cierre de sesión');
+        }
         Auth::cerrarSesion();
         $this->redirigir('/login');
     }

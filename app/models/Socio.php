@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 
 class Socio
@@ -64,12 +65,24 @@ class Socio
             'observaciones'    => self::textoONulo($datos['observaciones'] ?? null),
         ]);
 
-        return (int) $pdo->lastInsertId();
+        $nuevoId = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'socio', $nuevoId, 'Alta de socio: ' . $datos['apellidos'] . ', ' . $datos['nombre']
+            . (!empty($datos['numero_socio']) ? ' (nº de orden ' . $datos['numero_socio'] . ')' : ''));
+        return $nuevoId;
     }
+
+    /** Campos del socio que se comparan en el historial de cambios. */
+    private const CAMPOS_AUDITADOS = [
+        'numero_socio' => 'Nº de orden', 'nombre' => 'Nombre', 'apellidos' => 'Apellidos', 'dni_nie' => 'DNI/NIE',
+        'desgravacion' => 'Desgravación', 'cuota' => 'Cuota', 'direccion' => 'Dirección', 'telefono_movil' => 'Teléfono',
+        'email' => 'Email', 'tratamiento' => 'Tratamiento', 'fecha_nacimiento' => 'Fecha de nacimiento',
+        'estado' => 'Estado', 'observaciones' => 'Observaciones',
+    ];
 
     public static function actualizar(int $id, array $datos): void
     {
         $pdo = Database::getConnection();
+        $antes = self::buscarPorId($id);
         $stmt = $pdo->prepare(
             'UPDATE socios SET
                 numero_socio = :numero_socio,
@@ -103,6 +116,12 @@ class Socio
             'estado'           => $datos['estado'],
             'observaciones'    => self::textoONulo($datos['observaciones'] ?? null),
         ]);
+        if ($antes) {
+            [$txt, $a, $d] = Auditoria::diferencias($antes, self::buscarPorId($id) ?? [], self::CAMPOS_AUDITADOS);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'socio', $id, 'Socio ' . $antes['apellidos'] . ', ' . $antes['nombre'] . ' — ' . $txt, $a, $d);
+            }
+        }
     }
 
     /** '120' o '120,50' -> 120.50; vacío -> NULL */
@@ -136,5 +155,7 @@ class Socio
             'UPDATE socios SET estado = "baja", fecha_baja = CURDATE() WHERE id = :id'
         );
         $stmt->execute(['id' => $id]);
+        $s = self::buscarPorId($id);
+        Auditoria::registrar('baja', 'socio', $id, 'Baja de socio: ' . ($s ? $s['apellidos'] . ', ' . $s['nombre'] : '#' . $id));
     }
 }

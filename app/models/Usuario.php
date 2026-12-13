@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 
 class Usuario
@@ -77,21 +78,33 @@ class Usuario
             'rol_id'        => $rolId,
             'debe'          => $debeCambiar ? 1 : 0,
         ]);
-        return (int) $pdo->lastInsertId();
+        $nuevo = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'usuario', $nuevo, 'Usuario creado: ' . $nombre . ' <' . $email . '> (rol nº ' . $rolId . ')');
+        return $nuevo;
     }
 
     public static function actualizar(int $id, string $nombre, string $email, int $rolId, bool $activo): void
     {
+        $antes = self::buscarPorId($id);
         $stmt = Database::getConnection()->prepare(
             'UPDATE usuarios SET nombre = :n, email = :e, rol_id = :r, activo = :a WHERE id = :id'
         );
         $stmt->execute(['n' => $nombre, 'e' => $email, 'r' => $rolId, 'a' => $activo ? 1 : 0, 'id' => $id]);
+        if ($antes) {
+            [$txt, $a, $d] = Auditoria::diferencias($antes, ['nombre' => $nombre, 'email' => $email, 'rol_id' => $rolId, 'activo' => $activo ? 1 : 0],
+                ['nombre' => 'Nombre', 'email' => 'Email', 'rol_id' => 'Rol (id)', 'activo' => 'Activo']);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'usuario', $id, 'Usuario ' . $antes['email'] . ' — ' . $txt, $a, $d);
+            }
+        }
     }
 
     public static function cambiarEstado(int $id, bool $activo): void
     {
         $stmt = Database::getConnection()->prepare('UPDATE usuarios SET activo = :a WHERE id = :id');
         $stmt->execute(['a' => $activo ? 1 : 0, 'id' => $id]);
+        $u = self::buscarPorId($id);
+        Auditoria::registrar('estado', 'usuario', $id, 'Usuario ' . ($u['email'] ?? '#' . $id) . ($activo ? ' activado' : ' desactivado'));
     }
 
     /** Cambia la contraseña y desbloquea la cuenta. $obligarCambio = el usuario deberá elegir otra al entrar. */
@@ -101,6 +114,8 @@ class Usuario
             'UPDATE usuarios SET password_hash = :h, debe_cambiar_password = :d, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = :id'
         );
         $stmt->execute(['h' => password_hash($password, PASSWORD_DEFAULT), 'd' => $obligarCambio ? 1 : 0, 'id' => $id]);
+        $u = self::buscarPorId($id);
+        Auditoria::registrar('modificar', 'usuario', $id, 'Contraseña cambiada para ' . ($u['email'] ?? '#' . $id) . ($obligarCambio ? ' (deberá cambiarla al entrar)' : ''));
     }
 
     public static function desbloquear(int $id): void

@@ -21,7 +21,27 @@ $saludo = $hora < 13 ? 'Buenos días' : ($hora < 21 ? 'Buenas tardes' : 'Buenas 
     <div class="kpi oro"><span>Socios en alta</span><strong><?= $sociosActivos ?></strong><small><?= $aniversarios ?> Najalot/Hilulot registradas</small></div>
 </div>
 
+<?php if ($recibos['pendiente']['n'] + $recibos['impagado']['n'] > 0 || $remesasAbiertas): ?>
+<div class="kpis">
+    <a class="kpi oro" href="<?= Url::to('/recibos?estado=pendiente') ?>" style="text-decoration:none"><span>Recibos pendientes de cobro</span><strong><?= $eur($recibos['pendiente']['total']) ?></strong><small><?= $recibos['pendiente']['n'] ?> recibo<?= $recibos['pendiente']['n'] === 1 ? '' : 's' ?></small></a>
+    <a class="kpi rojo" href="<?= Url::to('/recibos?estado=impagado') ?>" style="text-decoration:none"><span>Recibos impagados</span><strong><?= $eur($recibos['impagado']['total']) ?></strong><small><?= $recibos['impagado']['n'] ?> recibo<?= $recibos['impagado']['n'] === 1 ? '' : 's' ?></small></a>
+    <?php if ($remesasAbiertas): ?><a class="kpi" href="<?= Url::to('/remesas') ?>" style="text-decoration:none"><span>Remesas por cerrar</span><strong><?= $remesasAbiertas ?></strong><small>pendientes de confirmar con el banco</small></a><?php endif; ?>
+</div>
+<?php endif; ?>
+
 <div class="paneles">
+    <?php if ($impagados): ?>
+    <section class="panel">
+        <header><h2>Impagados más antiguos</h2><a href="<?= Url::to('/recibos?estado=impagado') ?>">Ver todos</a></header>
+        <?php foreach ($impagados as $i): ?>
+            <div class="fila">
+                <div><strong><?= htmlspecialchars($i['apellidos'] . ', ' . $i['nombre']) ?></strong>
+                    <small><?= htmlspecialchars((string) $i['numero']) ?> · emitido el <?= date('d/m/Y', strtotime($i['fecha_emision'])) ?></small></div>
+                <strong class="num"><?= $eur($i['importe']) ?></strong>
+            </div>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
     <section class="panel">
         <header><h2>Cajas y bancos</h2><a href="<?= Url::to('/cajas') ?>">Ver todas</a></header>
         <?php if (!$cajas): ?><p class="vacio">Todavía no hay cajas.</p><?php endif; ?>

@@ -17,6 +17,7 @@ $ico = [
     'mov'     => '<path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/>',
     'fechas'  => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     'docs'    => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
+    'hist'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'recibo'  => '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
     'users'   => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     'cat'     => '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2"/>',
@@ -72,10 +73,12 @@ $v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
             <?= $enlace('/cajas', 'Cajas', 'cajas') ?>
             <?= $enlace('/recibos', 'Recibos', 'recibo') ?>
             <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'tesorero'], true)): ?><?= $enlace('/remesas', 'Remesas SEPA', 'mov') ?><?php endif; ?>
+            <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'tesorero', 'secretaria'], true)): ?><?= $enlace('/certificados', 'Certificados', 'docs') ?><?php endif; ?>
             <?= $enlace('/movimientos', 'Movimientos', 'mov') ?>
             <?php if ($usuarioActual['rol_nombre'] === 'administrador'): ?>
                 <div class="grupo">Administración</div>
                 <?= $enlace('/usuarios', 'Usuarios', 'users') ?>
+                <?= $enlace('/auditoria', 'Historial', 'hist') ?>
                 <?= $enlace('/categorias', 'Categorías', 'cat') ?>
                 <?= $enlace('/festividades', 'Festividades', 'fest') ?>
                 <?= $enlace('/plantillas', 'Plantillas', 'plant') ?>

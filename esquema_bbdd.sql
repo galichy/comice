@@ -205,6 +205,37 @@ CREATE TABLE informes_destinatarios (
 -- de modo que el cron diario solo consulta lo que falta y no duplica envíos.
 -- =====================================================================
 
+-- Historial de cambios y certificados de cuotas
+CREATE TABLE auditoria (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  usuario_id INT NULL,                       -- NULL = proceso automático o intento de acceso sin identificar
+  usuario_nombre VARCHAR(150) NULL,          -- copia del nombre/email en ese momento
+  accion VARCHAR(30) NOT NULL,               -- crear, modificar, eliminar, baja, cobrar, acceso...
+  entidad VARCHAR(40) NOT NULL,              -- socio, recibo, movimiento, remesa, usuario, banco...
+  entidad_id INT NULL,
+  resumen VARCHAR(500) NOT NULL,
+  detalle TEXT NULL,                         -- JSON con los valores antes/después
+  ip VARCHAR(45) NULL,
+  KEY idx_aud_fecha (fecha),
+  KEY idx_aud_usuario (usuario_id),
+  KEY idx_aud_entidad (entidad, entidad_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE certificados (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  numero VARCHAR(20) NOT NULL,               -- C-AAAA-NNN
+  socio_id INT NOT NULL,
+  anio SMALLINT NOT NULL,
+  importe DECIMAL(12,2) NOT NULL,            -- importe certificado en la última emisión
+  emitido_por INT NULL,
+  emitido_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cert_numero (numero),
+  UNIQUE KEY uq_cert_socio_anio (socio_id, anio),
+  FOREIGN KEY (socio_id) REFERENCES socios(id)
+) ENGINE=InnoDB;
+
+
 -- Configuración general de la comunidad (fila única, id=1)
 CREATE TABLE config_comunidad (
   id INT PRIMARY KEY DEFAULT 1,
@@ -216,6 +247,9 @@ CREATE TABLE config_comunidad (
   sepa_nombre_acreedor VARCHAR(70) NULL,        -- datos del acreedor para las remesas de domiciliación
   sepa_cif VARCHAR(20) NULL,
   sepa_identificador_acreedor VARCHAR(35) NULL, -- ES + 2 dígitos de control + 3 letras/dígitos + CIF
+  certificado_firmante VARCHAR(100) NULL,       -- quien firma los certificados de cuotas
+  certificado_cargo VARCHAR(100) NULL,
+  certificado_texto_legal TEXT NULL,            -- párrafo sobre el régimen fiscal de la entidad (Ley 49/2002)
   CONSTRAINT chk_config_singleton CHECK (id = 1)
 ) ENGINE=InnoDB;
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 
 /**
@@ -193,13 +194,17 @@ class Documento
             'paginas'         => $meta['paginas'] ?? null,
             'hash_sha256'     => $meta['hash_sha256'] ?? null,
         ]);
-        return (int) $pdo->lastInsertId();
+        $nuevo = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'documento', $nuevo, 'Documento subido: ' . ($d['referencia'] ?? '') . ' · ' . ($d['titulo'] ?? '')
+            . (!empty($d['confidencial']) ? ' (confidencial)' : ''));
+        return $nuevo;
     }
 
     /** Solo se editan los datos descriptivos; el archivo no se sustituye (se sube otro documento). */
     public static function actualizar(int $id, array $d): void
     {
         $pdo = Database::getConnection();
+        $antes = self::buscarPorId($id);
         $stmt = $pdo->prepare(
             'UPDATE documentos SET
                 anio = :anio, referencia = :referencia, titulo = :titulo, descripcion = :descripcion,
@@ -217,14 +222,27 @@ class Documento
             'fecha_documento' => self::textoONulo($d['fecha_documento'] ?? null),
             'confidencial'    => empty($d['confidencial']) ? 0 : 1,
         ]);
+        if ($antes) {
+            [$txt, $a, $dd] = Auditoria::diferencias($antes, ['anio' => $d['anio'], 'referencia' => $d['referencia'], 'titulo' => $d['titulo'], 'descripcion' => $d['descripcion'] ?? '',
+                'tipo' => $d['tipo'], 'etiquetas' => $d['etiquetas'] ?? '', 'fecha_documento' => $d['fecha_documento'] ?? '', 'confidencial' => empty($d['confidencial']) ? 0 : 1],
+                ['anio' => 'Año', 'referencia' => 'Referencia', 'titulo' => 'Título', 'descripcion' => 'Descripción', 'tipo' => 'Tipo', 'etiquetas' => 'Etiquetas',
+                 'fecha_documento' => 'Fecha del documento', 'confidencial' => 'Confidencial']);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'documento', $id, 'Documento ' . $antes['referencia'] . ' — ' . $txt, $a, $dd);
+            }
+        }
     }
 
     /** Borrado lógico: desaparece de las listas pero el archivo sigue en el servidor. */
     public static function eliminar(int $id): void
     {
         $pdo = Database::getConnection();
+        $antes = self::buscarPorId($id);
         $stmt = $pdo->prepare('UPDATE documentos SET eliminado_en = NOW() WHERE id = :id AND eliminado_en IS NULL');
         $stmt->execute(['id' => $id]);
+        if ($antes && $stmt->rowCount() > 0) {
+            Auditoria::registrar('eliminar', 'documento', $id, 'Documento retirado: ' . $antes['referencia'] . ' · ' . $antes['titulo'] . ' (el archivo se conserva en el servidor)');
+        }
     }
 
     private static function textoONulo($v): ?string

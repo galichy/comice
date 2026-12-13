@@ -94,6 +94,11 @@ $router->post('/recibos/anular/{id}', 'RecibosController', 'anular');
 $router->post('/recibos/deshacer/{id}', 'RecibosController', 'deshacer');
 $router->get('/recibos/pdf/{id}', 'RecibosController', 'pdf');
 
+$router->get('/auditoria', 'AuditoriaController', 'index');
+$router->get('/auditoria/csv', 'AuditoriaController', 'csv');
+$router->get('/certificados', 'CertificadosController', 'index');
+$router->get('/certificados/pdf/{socioId}/{anio}', 'CertificadosController', 'pdf');
+
 $router->get('/remesas', 'RemesasController', 'index');
 $router->get('/remesas/nueva', 'RemesasController', 'mostrarNueva');
 $router->post('/remesas/nueva', 'RemesasController', 'crear');

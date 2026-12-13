@@ -34,7 +34,7 @@ class ReciboPdf
         return rtrim(mb_substr($t, 0, $max)) . '...';
     }
 
-    private static function logoJpeg(string $ruta): ?array
+    public static function logoJpeg(string $ruta): ?array
     {
         if (!is_file($ruta) || !function_exists('imagecreatefrompng')) {
             return null;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Core\Auditoria;
 use App\Core\Database;
 use PDOException;
 
@@ -35,12 +36,15 @@ class Categoria
             'tipo'               => $datos['tipo'],
             'plantilla_concepto' => $datos['plantilla_concepto'] ?: null,
         ]);
-        return (int) $pdo->lastInsertId();
+        $nuevo = (int) $pdo->lastInsertId();
+        Auditoria::registrar('crear', 'categoria', $nuevo, 'Categoría creada: ' . $datos['nombre'] . ' (' . $datos['tipo'] . ')');
+        return $nuevo;
     }
 
     public static function actualizar(int $id, array $datos): void
     {
         $pdo = Database::getConnection();
+        $antes = self::buscarPorId($id);
         $stmt = $pdo->prepare(
             'UPDATE categorias_movimiento SET nombre = :nombre, tipo = :tipo, plantilla_concepto = :plantilla_concepto
              WHERE id = :id'
@@ -51,6 +55,13 @@ class Categoria
             'tipo'               => $datos['tipo'],
             'plantilla_concepto' => $datos['plantilla_concepto'] ?: null,
         ]);
+        if ($antes) {
+            [$txt, $a, $d] = Auditoria::diferencias($antes, ['nombre' => $datos['nombre'], 'tipo' => $datos['tipo'], 'plantilla_concepto' => $datos['plantilla_concepto'] ?: null],
+                ['nombre' => 'Nombre', 'tipo' => 'Tipo', 'plantilla_concepto' => 'Plantilla de concepto']);
+            if ($txt !== '') {
+                Auditoria::registrar('modificar', 'categoria', $id, 'Categoría ' . $antes['nombre'] . ' — ' . $txt, $a, $d);
+            }
+        }
     }
 
     public static function tieneMovimientosAsociados(int $id): bool
@@ -65,8 +76,10 @@ class Categoria
     {
         $pdo = Database::getConnection();
         try {
+            $c = self::buscarPorId($id);
             $stmt = $pdo->prepare('DELETE FROM categorias_movimiento WHERE id = :id');
             $stmt->execute(['id' => $id]);
+            Auditoria::registrar('eliminar', 'categoria', $id, 'Categoría eliminada: ' . ($c['nombre'] ?? '#' . $id));
             return true;
         } catch (PDOException $e) {
             return false;
