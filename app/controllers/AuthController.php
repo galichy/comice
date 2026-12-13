@@ -31,7 +31,7 @@ class AuthController extends Controller
             return;
         }
 
-        $this->renderSolo('auth.login', ['error' => 'Email o contraseña incorrectos.']);
+        $this->renderSolo('auth.login', ['error' => Auth::$mensajeError ?? 'Email o contraseña incorrectos.']);
     }
 
     public function logout(): void

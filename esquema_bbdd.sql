@@ -26,6 +26,9 @@ CREATE TABLE usuarios (
   rol_id INT NOT NULL,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   ultimo_acceso DATETIME NULL,
+  debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE, -- obliga a elegir contraseña propia en el siguiente acceso
+  intentos_fallidos TINYINT NOT NULL DEFAULT 0,          -- contraseñas erróneas seguidas
+  bloqueado_hasta DATETIME NULL,                         -- bloqueo temporal tras demasiados intentos
   creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (rol_id) REFERENCES roles(id)
 ) ENGINE=InnoDB;

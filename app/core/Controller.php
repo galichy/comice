@@ -36,10 +36,28 @@ class Controller
         exit;
     }
 
-    protected function requerirLogin(): void
+    /**
+     * Exige sesión iniciada. Si el administrador marcó «debe cambiar la contraseña»,
+     * lleva al usuario a «Mi cuenta» antes de dejarle usar nada más
+     * ($permitirCambioPendiente = true solo en esa pantalla).
+     */
+    protected function requerirLogin(bool $permitirCambioPendiente = false): void
     {
-        if (!Auth::usuarioActual()) {
+        $usuario = Auth::usuarioActual();
+        if (!$usuario) {
             $this->redirigir('/login');
+        }
+        if ($usuario['debe_cambiar_password'] && !$permitirCambioPendiente) {
+            $this->redirigir('/mi-cuenta');
+        }
+    }
+
+    /** Corta la petición si el token CSRF del formulario no es válido. */
+    protected function exigirCsrf(): void
+    {
+        if (!Csrf::valido()) {
+            http_response_code(419);
+            die('La sesión del formulario ha caducado. Vuelva atrás, recargue la página e inténtelo de nuevo.');
         }
     }
 

@@ -102,3 +102,13 @@ comunidad-ceuta/
 - Se admite PDF, JPG, PNG, GIF, TIFF, BMP y WEBP. Las imágenes se reducen a A4 a 200 ppp, se recomprimen y se unen (si son varias) en **un solo PDF**; los PDF se guardan tal cual, rechazando los que llevan scripts. El tipo se comprueba por el contenido del archivo, no por la extensión.
 - Requisitos del servidor: extensión **GD** (siempre disponible). **Imagick** solo hace falta para leer TIFF (y BMP raros); sin ella, el TIFF se rechaza con un aviso claro. Los archivos se guardan en `storage/documentos/AAAA/`, fuera de la web y con acceso solo a través de la aplicación (con sesión iniciada).
 - Límites: 15 MB por archivo y 40 MB por subida (además de los `upload_max_filesize` / `post_max_size` que tenga el hosting).
+
+## Usuarios y contraseñas
+
+- Menú **Usuarios** (solo administrador): alta, edición (nombre, email, rol), activar/desactivar y restablecer contraseña. No se borran usuarios, para conservar quién hizo cada cosa.
+- Siempre debe quedar **al menos un administrador activo**, y nadie puede desactivarse ni degradarse a sí mismo.
+- Los cambios de rol o la desactivación **surten efecto en el acto**, aunque el usuario tenga la sesión abierta.
+- Contraseñas: mínimo 10 caracteres con letras y números. Al crear un usuario o restablecer su clave se puede **obligar a cambiarla en el primer acceso**. Cada usuario cambia la suya en **Mi cuenta** (pulsando su nombre abajo a la izquierda).
+- Tras **5 contraseñas erróneas seguidas** la cuenta se bloquea 15 minutos (un administrador puede desbloquearla antes).
+- Los formularios de esta parte llevan token CSRF (`app/core/Csrf.php`).
+- `migraciones/007_usuarios_seguridad.sql`: solo si la base se creó con un esquema anterior (columnas de cambio obligatorio y bloqueo). Se ejecuta después de la 006.

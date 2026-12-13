@@ -70,6 +70,18 @@ $router->get('/categorias/eliminar/{id}', 'CategoriasController', 'eliminar');
 // (Aquí se irán añadiendo las rutas de:
 //  informes y memoria anual conforme se desarrollen)
 
+// --- Usuarios (administración) y Mi cuenta ---
+$router->get('/usuarios', 'UsuariosController', 'index');
+$router->get('/usuarios/crear', 'UsuariosController', 'mostrarCrear');
+$router->post('/usuarios/crear', 'UsuariosController', 'crear');
+$router->get('/usuarios/editar/{id}', 'UsuariosController', 'mostrarEditar');
+$router->post('/usuarios/editar/{id}', 'UsuariosController', 'actualizar');
+$router->post('/usuarios/estado/{id}', 'UsuariosController', 'cambiarEstado');
+$router->post('/usuarios/password/{id}', 'UsuariosController', 'restablecerPassword');
+$router->post('/usuarios/desbloquear/{id}', 'UsuariosController', 'desbloquear');
+$router->get('/mi-cuenta', 'CuentaController', 'mostrar');
+$router->post('/mi-cuenta', 'CuentaController', 'cambiarPassword');
+
 // --- Documentos (repositorio por año) ---
 $router->get('/documentos', 'DocumentosController', 'index');
 $router->get('/documentos/crear', 'DocumentosController', 'mostrarCrear');

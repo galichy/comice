@@ -190,3 +190,13 @@ form.formulario label.casilla input { margin: 0 8px 0 0; }
 .paginacion span.actual { background: var(--azul-oscuro); border-color: var(--azul-oscuro); color: #fff; }
 .resultado-doc .ref { font-weight: 800; color: var(--azul-oscuro); white-space: nowrap; }
 .resultado-doc .desc { color: var(--texto-suave); font-size: 13px; margin-top: 2px; max-width: 520px; }
+
+/* ---------- usuarios ---------- */
+form.en-linea { display: inline; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+button.enlace { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--azul); cursor: pointer; }
+button.enlace:hover { text-decoration: underline; }
+.fila-campo { display: flex; gap: 10px; align-items: center; }
+.fila-campo input { flex: 1; min-width: 0; }
+.fila-campo .btn { margin-top: 6px; white-space: nowrap; }
+button.btn.btn-sec, .btn.btn-sec { background: var(--azul-claro); color: var(--azul-oscuro); box-shadow: none; }
+button.btn.btn-sec:hover, .btn.btn-sec:hover { box-shadow: none; background: #DDE5FB; transform: none; }
