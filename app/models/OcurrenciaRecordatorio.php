@@ -274,14 +274,29 @@ class OcurrenciaRecordatorio
     }
 
     /** Ocurrencias cuyo aviso toca enviar hoy (o antes, por si el cron falló algún día) y aún no se han enviado */
-    public static function pendientesDeHoy(): array
+    /**
+     * Ocurrencias cuyo aviso toca ya. Los avisos de Shabat respetan además la hora configurada
+     * (hora de Madrid) el día del envío; por eso el cron debe ejecutarse cada hora.
+     */
+    public static function pendientesDeHoy(?string $horaShabat = null, ?\DateTime $ahora = null): array
     {
         $pdo = Database::getConnection();
+        $ahora = $ahora ?? new \DateTime('now', new \DateTimeZone('Europe/Madrid'));
+        $hoy = $ahora->format('Y-m-d');
         $stmt = $pdo->prepare(
-            'SELECT * FROM ocurrencias_recordatorio WHERE fecha_envio_aviso <= CURDATE() AND enviado = 0'
+            'SELECT * FROM ocurrencias_recordatorio WHERE fecha_envio_aviso <= :hoy AND enviado = 0'
         );
-        $stmt->execute();
-        return $stmt->fetchAll();
+        $stmt->execute(['hoy' => $hoy]);
+        $filas = $stmt->fetchAll();
+        if ($horaShabat === null) {
+            return $filas;
+        }
+        return array_values(array_filter($filas, function ($o) use ($horaShabat, $hoy, $ahora) {
+            if ($o['tipo'] !== 'shabat' || $o['fecha_envio_aviso'] < $hoy) {
+                return true; // otros avisos, o un Shabat que ya debía haberse enviado en un día anterior
+            }
+            return $ahora->format('H:i:s') >= $horaShabat;
+        }));
     }
 
     public static function marcarEnviada(int $id): void

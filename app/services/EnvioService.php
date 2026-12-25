@@ -141,16 +141,43 @@ class EnvioService
             return ["No hay una plantilla activa de tipo 'shabat'. Créala en Plantillas antes de que esto funcione."];
         }
 
+        // Horarios de entrada y salida de Shabat para Ceuta (se consultan una sola vez para todos los socios)
+        $horarios = [];
+        try {
+            $config = \App\Models\ConfigComunidad::obtener();
+            $horarios = (new \App\Services\HebcalService())->proximoShabat((float) $config['latitud'], (float) $config['longitud']);
+        } catch (\Throwable $e) {
+            $horarios = [];
+        }
+        $varsShabat = self::variablesShabat($ocurrencia, $horarios);
+
         $resumen = [];
+        if (empty($varsShabat['hora_entrada'])) {
+            $resumen[] = 'AVISO: no se pudieron obtener las horas de Shabat de Hebcal; el mensaje sale sin horarios.';
+        }
         foreach (Socio::listarTodos('alta') as $socio) {
-            $variables = [
-                'fecha_gregoriana' => self::formatearFechaEs($ocurrencia['fecha_gregoriana']),
-                // hora_entrada / hora_salida: de momento no se guardan en la ocurrencia
-                // (ver nota en el cron); si se necesitan, ampliar ocurrencias_recordatorio.
-            ];
+            $variables = $varsShabat;
             $resumen[] = self::registrarYEnviar('shabat', $plantilla, $socio, $variables, (int) $ocurrencia['id']);
         }
         return $resumen;
+    }
+
+    /** Variables de la plantilla de Shabat: fecha, horas de entrada y salida y parashá (vacías si no constan). */
+    public static function variablesShabat(array $ocurrencia, array $horarios): array
+    {
+        $v = ['fecha_gregoriana' => self::formatearFechaEs($ocurrencia['fecha_gregoriana']), 'hora_entrada' => '', 'hora_salida' => '', 'parasha' => ''];
+        $entrada = $horarios['entrada'] ?? null;
+        // Solo se usan los horarios si corresponden al Shabat de esta ocurrencia
+        if ($entrada instanceof \DateTime && $entrada->format('Y-m-d') === $ocurrencia['fecha_gregoriana']) {
+            $v['hora_entrada'] = $entrada->format('H:i');
+            if (($horarios['salida'] ?? null) instanceof \DateTime) {
+                $v['hora_salida'] = $horarios['salida']->format('H:i');
+            }
+            if (!empty($horarios['parashat'])) {
+                $v['parasha'] = \App\Services\HebcalService::traducirEvento((string) $horarios['parashat']);
+            }
+        }
+        return $v;
     }
 
     /**

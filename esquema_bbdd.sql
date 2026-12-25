@@ -351,7 +351,7 @@ CREATE TABLE envios_log (
 --     {{parentesco}}, {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
 --   aniversario (Hilula comunitaria): {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
 --   festividad: {{nombre_festividad}}, {{fecha_gregoriana}}
---   shabat: {{fecha_gregoriana}}, {{hora_entrada}}, {{hora_salida}}
+--   shabat: {{fecha_gregoriana}}, {{hora_entrada}}, {{hora_salida}}, {{parasha}}
 --   recibo: {{tratamiento}}, {{apellidos_socio}}, {{importe}}, {{periodo}}
 CREATE TABLE plantillas_mensaje (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -477,7 +477,10 @@ Kol Tuv.');
 
 INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
 ('shabat', 'ambos', 'Horario de Shabat',
-'Estimados socios, les recordamos el horario de Shabat de esta semana ({{fecha_gregoriana}}).
+'Estimados socios, les recordamos el horario de Shabat de esta semana ({{fecha_gregoriana}}):
+Entrada de Shabat: {{hora_entrada}}
+Salida de Shabat: {{hora_salida}}
+{{parasha}}
 Les esperamos en la sinagoga.
 Shabbat Shalom.');
 

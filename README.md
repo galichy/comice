@@ -159,3 +159,7 @@ Migración nueva: `010_auditoria_certificados.sql` (importar después de la 009)
 ## Actualizar la base de datos (migraciones automáticas)
 
 Al desplegar una versión nueva, el administrador ve en el panel un aviso si hay migraciones pendientes. En **Administración → Actualizar BD** las aplica todas, en orden, con un clic (también por línea de comandos: `php cron/migrar.php`). Si una migración ya se había aplicado a mano, solo se registra. Haz copia de seguridad antes. Las cargas de datos de una sola vez (`datos/*.sql`) no se aplican solas.
+
+## Aviso previo de Shabat
+
+El cron `cron/enviar_recordatorios.php` debe ejecutarse **cada hora** (no una vez al día): así el aviso de Shabat sale el día y a partir de la hora fijados en Config. hebreo (hora de Madrid). El mensaje se rellena con la plantilla «Shabat» (Plantillas): fecha, `{{hora_entrada}}`, `{{hora_salida}}` y `{{parasha}}`, obtenidos de Hebcal para las coordenadas de la comunidad. Va a todos los socios en alta por email si lo tienen, y por WhatsApp quedará pendiente hasta conectar Twilio.

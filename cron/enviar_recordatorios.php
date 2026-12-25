@@ -56,7 +56,7 @@ echo "Sincronización completada.\n";
 
 echo "\n--- Paso 2: procesando recordatorios pendientes de hoy ---\n";
 
-$pendientes = OcurrenciaRecordatorio::pendientesDeHoy();
+$pendientes = OcurrenciaRecordatorio::pendientesDeHoy((string) $config['hora_envio_recordatorio_shabat']);
 
 if (empty($pendientes)) {
     echo "No hay recordatorios pendientes para hoy.\n";
