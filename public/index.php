@@ -84,6 +84,7 @@ $router->post('/mi-cuenta', 'CuentaController', 'cambiarPassword');
 
 // --- Documentos (repositorio por año) ---
 $router->get('/recibos', 'RecibosController', 'index');
+$router->get('/recibos/fecha-info', 'RecibosController', 'fechaInfo');
 $router->get('/recibos/generar', 'RecibosController', 'mostrarGenerar');
 $router->post('/recibos/generar', 'RecibosController', 'generar');
 $router->get('/recibos/cobrar', 'RecibosController', 'mostrarCobrar');

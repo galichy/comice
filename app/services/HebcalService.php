@@ -116,6 +116,49 @@ class HebcalService
     }
 
     /**
+     * Eventos hebreos que caen en una fecha gregoriana concreta (parashá, festividad, Rosh Jodesh, ayuno…),
+     * ya en español. Devuelve [] si Hebcal no responde.
+     * @return string[]
+     */
+    public function eventosDeFecha(string $fechaIso): array
+    {
+        try {
+            $d = $this->peticion('/converter', ['cfg' => 'json', 'date' => $fechaIso, 'g2h' => 1, 'strict' => 1]);
+        } catch (Exception $e) {
+            return [];
+        }
+        $r = [];
+        foreach ($d['events'] ?? [] as $e) {
+            $t = self::traducirEvento((string) $e);
+            if ($t !== '' && !in_array($t, $r, true)) {
+                $r[] = $t;
+            }
+        }
+        return $r;
+    }
+
+    /** Traduce al español (transliteración habitual de la comunidad) los nombres en inglés de Hebcal. */
+    public static function traducirEvento(string $e): string
+    {
+        if (stripos($e, 'omer') !== false) {
+            return ''; // la cuenta del Omer es ruido en este contexto
+        }
+        $mapa = [
+            "/^Parashat /" => 'Parashá ', '/^Erev /' => 'Víspera de ', '/^Rosh Chodesh/' => 'Rosh Jodesh',
+            '/Rosh Hashana/' => 'Rosh Hashaná', '/Yom Kippur/' => 'Yom Kipur', '/Sukkot/' => 'Sucot',
+            '/Shmini Atzeret/' => 'Shemini Atzeret', '/Simchat Torah/' => 'Simjat Torá', '/Chanukah/' => 'Janucá',
+            '/Pesach/' => 'Pésaj', '/Shavuot/' => 'Shavuot', "/Tish'a B'Av/" => 'Tishá Beav', '/Tu BiShvat/' => 'Tu Bishvat',
+            '/Lag BaOmer/' => 'Lag Baomer', '/Purim/' => 'Purim', '/Shushan Purim/' => 'Shushán Purim',
+            '/Fast of Esther|Ta\'anit Esther/' => 'Ayuno de Ester', '/Tzom Gedaliah/' => 'Ayuno de Guedalías',
+            '/Asara B\'Tevet/' => 'Ayuno del 10 de Tevet', '/Tzom Tammuz/' => 'Ayuno del 17 de Tamuz',
+            '/Tzom Tevet/' => 'Ayuno de Tevet', '/CH\'\'M/' => 'Jol Hamoed', '/Yom HaShoah/' => 'Yom Hashoá',
+            '/Yom HaAtzma\'ut/' => 'Yom Haatzmaut', '/Yom Yerushalayim/' => 'Yom Yerushalayim', '/Shabbat /' => 'Shabat ',
+            '/(\d+)(?:st|nd|rd|th) Day/' => '$1º día', '/\bDay (\d+)\b/' => 'día $1', '/(\d+) Candles?/' => '$1 velas', '/Selichot/' => 'Selijot',
+        ];
+        return trim(preg_replace(array_keys($mapa), array_values($mapa), $e));
+    }
+
+    /**
      * Devuelve los eventos del calendario hebreo (festividades, Rosh Jodesh)
      * para un año gregoriano completo, usando latitud/longitud para que las
      * fechas de inicio de festividad (que dependen de la puesta de sol) sean

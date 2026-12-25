@@ -23,7 +23,8 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
         </div>
         <div>
             <label>Fecha de emisión *</label>
-            <input type="date" name="fecha_emision" required value="<?= htmlspecialchars($datos['fecha_emision']) ?>">
+            <input type="date" id="fecha-emision" name="fecha_emision" required value="<?= htmlspecialchars($datos['fecha_emision']) ?>">
+            <small class="ayuda" id="fecha-info" aria-live="polite"></small>
         </div>
     </div>
     <label>Concepto *</label>
@@ -86,6 +87,33 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
 
 <script>
 (function () {
+    // Día de la semana y fecha hebrea (el navegador las calcula solas); los eventos del calendario los aporta el servidor.
+    var f = document.getElementById('fecha-emision'), infoFecha = document.getElementById('fecha-info'), token = 0;
+    var urlInfo = <?= json_encode(Url::to('/recibos/fecha-info')) ?>;
+    function pintar() {
+        var v = f.value, mi = ++token;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { infoFecha.textContent = ''; return; }
+        var p = v.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
+        var dia = new Intl.DateTimeFormat('es-ES', {weekday: 'long', timeZone: 'UTC'}).format(d);
+        var heb = '';
+        try { heb = new Intl.DateTimeFormat('es-ES-u-ca-hebrew', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(d).replace(/\s*AM$/, ''); } catch (e) {}
+        var dow = d.getUTCDay(), extra = dow === 6 ? 'Shabat' : (dow === 5 ? 'Víspera de Shabat' : '');
+        function render(ev) {
+            var partes = [dia.charAt(0).toUpperCase() + dia.slice(1)];
+            if (heb) partes.push(heb);
+            var notas = (extra ? [extra] : []).concat(ev || []);
+            infoFecha.textContent = partes.join(' · ') + (notas.length ? ' — ' + notas.join(' · ') : '');
+            infoFecha.style.color = dow === 6 ? '#B23A2E' : '';
+            infoFecha.style.fontWeight = notas.length ? '600' : '';
+        }
+        render([]);
+        fetch(urlInfo + '?fecha=' + encodeURIComponent(v), {credentials: 'same-origin'})
+            .then(function (r) { return r.ok ? r.json() : {eventos: []}; })
+            .then(function (j) { if (mi === token) render(j.eventos); })
+            .catch(function () {});
+    }
+    f.addEventListener('input', pintar); f.addEventListener('change', pintar); pintar();
+
     var sel = document.querySelectorAll('input.sel');
     var base = document.getElementById('importe-base');
     var resumen = document.getElementById('resumen-sel');

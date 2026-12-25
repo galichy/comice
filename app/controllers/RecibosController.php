@@ -43,6 +43,19 @@ class RecibosController extends Controller
         ]);
     }
 
+    /** JSON con los eventos del calendario hebreo de una fecha (para el selector de fecha de emisión). */
+    public function fechaInfo(): void
+    {
+        $this->requerirLogin();
+        $f = (string) ($_GET['fecha'] ?? '');
+        $eventos = [];
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) && strtotime($f) !== false) {
+            $eventos = (new \App\Services\HebcalService())->eventosDeFecha($f);
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['eventos' => $eventos], JSON_UNESCAPED_UNICODE);
+    }
+
     // ------------------------------------------------------------ generar
 
     public function mostrarGenerar(): void
