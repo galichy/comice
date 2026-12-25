@@ -137,6 +137,23 @@ class HebcalService
         return $r;
     }
 
+    /**
+     * Fecha hebrea en texto español ("16 de Tevet de 5787") a partir de una fecha ISO.
+     * Usa la extensión calendar de PHP (cálculo local, sin internet); '' si no está disponible.
+     */
+    public static function fechaHebreaTexto(string $fechaIso): string
+    {
+        if (!function_exists('gregoriantojd') || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fechaIso, $m)) {
+            return '';
+        }
+        [$mes, $dia, $anio] = array_map('intval', explode('/', jdtojewish(gregoriantojd((int) $m[2], (int) $m[3], (int) $m[1]))));
+        $bisiesto = ((7 * $anio + 1) % 19) < 7;
+        $nombres = [1 => 'Tishrei', 2 => 'Jeshván', 3 => 'Kislev', 4 => 'Tevet', 5 => 'Shevat',
+            6 => $bisiesto ? 'Adar I' : 'Adar', 7 => 'Adar II', 8 => 'Nisán', 9 => 'Iyar', 10 => 'Siván',
+            11 => 'Tamuz', 12 => 'Av', 13 => 'Elul'];
+        return $dia . ' de ' . ($nombres[$mes] ?? '') . ' de ' . $anio;
+    }
+
     /** Traduce al español (transliteración habitual de la comunidad) los nombres en inglés de Hebcal. */
     public static function traducirEvento(string $e): string
     {

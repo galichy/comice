@@ -15,7 +15,9 @@
     <?php elseif ($plantilla['tipo'] === 'festividad'): ?>
         <code>{{nombre_festividad}}</code> <code>{{fecha_gregoriana}}</code>
     <?php elseif ($plantilla['tipo'] === 'shabat'): ?>
-        <code>{{fecha_gregoriana}}</code>
+        <code>{{fecha_hebrea}}</code> <code>{{fecha_gregoriana}}</code> <code>{{hora_entrada}}</code> <code>{{hora_salida}}</code> <code>{{parasha}}</code>
+        <code>{{horario_minja_viernes}}</code> <code>{{horario_shajrit_sabado}}</code> <code>{{bloque_seuda}}</code>
+        (o por separado <code>{{seuda_ofrecida_por}}</code> <code>{{motivo}}</code>). Minjá, shajrit y seudá se rellenan cada semana en <b>Shabbat</b>.
     <?php endif; ?>
 </p>
 

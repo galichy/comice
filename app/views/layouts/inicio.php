@@ -67,6 +67,7 @@ $v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
             <div class="grupo">Comunidad</div>
             <?= $enlace('/socios', 'Socios', 'socios') ?>
             <?= $enlace('/aniversarios', 'Najalot / Hilulot', 'fechas') ?>
+            <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'secretaria'], true)): ?><?= $enlace('/shabat', 'Shabbat', 'fest') ?><?php endif; ?>
             <?= $enlace('/documentos', 'Documentos', 'docs') ?>
             <div class="grupo">Tesorería</div>
             <?= $enlace('/bancos', 'Bancos', 'bancos') ?>

@@ -142,6 +142,8 @@ $router->post('/festividades/eliminar/{id}', 'FestividadesController', 'eliminar
 $router->get('/festividades/editar/{id}', 'FestividadesController', 'mostrarEditar');
 $router->post('/festividades/editar/{id}', 'FestividadesController', 'actualizar');
 
+$router->get('/shabat', 'ShabatController', 'index');
+$router->post('/shabat/guardar', 'ShabatController', 'guardar');
 $router->get('/plantillas', 'PlantillasController', 'index');
 $router->get('/plantillas/editar/{id}', 'PlantillasController', 'mostrarEditar');
 $router->post('/plantillas/editar/{id}', 'PlantillasController', 'actualizar');

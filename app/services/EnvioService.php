@@ -162,10 +162,28 @@ class EnvioService
         return $resumen;
     }
 
-    /** Variables de la plantilla de Shabat: fecha, horas de entrada y salida y parashá (vacías si no constan). */
+    /**
+     * Variables de la plantilla de Shabat. La ocurrencia es del viernes (entrada); el Shabat es el sábado siguiente.
+     * Horas y parashá salen de Hebcal (vacías si no constan); minjá, shajrit, seudá y motivo, de la pantalla Shabbat.
+     */
     public static function variablesShabat(array $ocurrencia, array $horarios): array
     {
-        $v = ['fecha_gregoriana' => self::formatearFechaEs($ocurrencia['fecha_gregoriana']), 'hora_entrada' => '', 'hora_salida' => '', 'parasha' => ''];
+        $sabado = (new DateTime($ocurrencia['fecha_gregoriana']))->modify('+1 day')->format('Y-m-d');
+        $semana = \App\Models\ShabatSemana::datosParaMensaje($sabado);
+        $v = [
+            'fecha_hebrea'     => \App\Services\HebcalService::fechaHebreaTexto($sabado),
+            'fecha_gregoriana' => self::formatearFechaEs($sabado),
+            'hora_entrada' => '', 'hora_salida' => '', 'parasha' => '',
+            'horario_minja_viernes'  => $semana['minja_viernes'] !== '' ? $semana['minja_viernes'] : 'por confirmar',
+            'horario_shajrit_sabado' => $semana['shajrit_sabado'] !== '' ? $semana['shajrit_sabado'] : 'por confirmar',
+            'seuda_ofrecida_por' => $semana['seuda_ofrecida_por'],
+            'motivo'             => $semana['motivo'],
+            'bloque_seuda'       => '',
+        ];
+        if ($semana['seuda_ofrecida_por'] !== '') {
+            $v['bloque_seuda'] = 'SEUDA SHELISHIT OFRECIDA POR: ' . $semana['seuda_ofrecida_por']
+                . ($semana['motivo'] !== '' ? "\n\nMOTIVO: " . $semana['motivo'] : '');
+        }
         $entrada = $horarios['entrada'] ?? null;
         // Solo se usan los horarios si corresponden al Shabat de esta ocurrencia
         if ($entrada instanceof \DateTime && $entrada->format('Y-m-d') === $ocurrencia['fecha_gregoriana']) {
@@ -174,7 +192,7 @@ class EnvioService
                 $v['hora_salida'] = $horarios['salida']->format('H:i');
             }
             if (!empty($horarios['parashat'])) {
-                $v['parasha'] = \App\Services\HebcalService::traducirEvento((string) $horarios['parashat']);
+                $v['parasha'] = preg_replace('/^Parashá\s+/u', '', \App\Services\HebcalService::traducirEvento((string) $horarios['parashat']));
             }
         }
         return $v;
@@ -187,7 +205,7 @@ class EnvioService
      */
     private static function registrarYEnviar(string $tipo, array $plantilla, array $socio, array $variables, int $ocurrenciaId): string
     {
-        $mensaje = PlantillaService::renderizar($plantilla['cuerpo'], $variables);
+        $mensaje = preg_replace("/\n{3,}/", "\n\n", trim(PlantillaService::renderizar($plantilla['cuerpo'], $variables)));
         $lineas = [];
 
         $enviarWhatsapp = in_array($plantilla['canal'], ['whatsapp', 'ambos'], true) && !empty($socio['telefono_movil']);

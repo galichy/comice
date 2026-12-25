@@ -222,6 +222,15 @@ CREATE TABLE auditoria (
   KEY idx_aud_entidad (entidad, entidad_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE shabat_semana (
+  fecha_sabado DATE NOT NULL PRIMARY KEY,
+  minja_viernes VARCHAR(60) NULL,
+  shajrit_sabado VARCHAR(60) NULL,
+  seuda_ofrecida_por VARCHAR(150) NULL,
+  motivo VARCHAR(255) NULL,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 CREATE TABLE certificados (
   id INT AUTO_INCREMENT PRIMARY KEY,
   numero VARCHAR(20) NOT NULL,               -- C-AAAA-NNN
@@ -351,7 +360,7 @@ CREATE TABLE envios_log (
 --     {{parentesco}}, {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
 --   aniversario (Hilula comunitaria): {{nombre_familiar}}, {{fecha_hebrea}}, {{fecha_gregoriana}}
 --   festividad: {{nombre_festividad}}, {{fecha_gregoriana}}
---   shabat: {{fecha_gregoriana}}, {{hora_entrada}}, {{hora_salida}}, {{parasha}}
+--   shabat: {{fecha_gregoriana}}, {{hora_entrada}}, {{hora_salida}}, {{parasha}}, {{fecha_hebrea}}, {{horario_minja_viernes}}, {{horario_shajrit_sabado}}, {{bloque_seuda}}
 --   recibo: {{tratamiento}}, {{apellidos_socio}}, {{importe}}, {{periodo}}
 CREATE TABLE plantillas_mensaje (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -477,12 +486,17 @@ Kol Tuv.');
 
 INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
 ('shabat', 'ambos', 'Horario de Shabat',
-'Estimados socios, les recordamos el horario de Shabat de esta semana ({{fecha_gregoriana}}):
-Entrada de Shabat: {{hora_entrada}}
-Salida de Shabat: {{hora_salida}}
-{{parasha}}
-Les esperamos en la sinagoga.
-Shabbat Shalom.');
+'COMUNIDAD ISRAELITA DE CEUTA
+SHABBAT {{fecha_hebrea}}
+{{fecha_gregoriana}}
+
+COMIENZO Y FIN SHABBAT: {{hora_entrada}} - {{hora_salida}}
+PERASHA: {{parasha}}
+
+HORARIO MINJA VIERNES: {{horario_minja_viernes}}
+HORARIO SHAJRIT SABADO: {{horario_shajrit_sabado}}
+
+{{bloque_seuda}}');
 
 -- Catálogo de conceptos de recibo (sugerencias al generar recibos)
 CREATE TABLE conceptos_recibo (
