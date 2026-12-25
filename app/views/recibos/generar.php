@@ -53,6 +53,11 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
         <a href="#" id="marcar-nada">Quitar todos</a> ·
         <span id="resumen-sel"></span>
     </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input type="search" id="filtro-socio" placeholder="Buscar socio por nº o parte del nombre" autocomplete="off" style="width:340px;max-width:100%">
+        <label style="display:inline-flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="solo-marcados"> Solo los marcados</label>
+        <span id="filtro-info" class="nota"></span>
+    </div>
     <div class="tabla-scroll">
     <table>
         <thead><tr><th></th><th>Socio</th><th>Nº orden</th><th style="text-align:right">Importe (€)</th><th></th></tr></thead>
@@ -120,8 +125,36 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     });
     document.querySelectorAll('input.imp').forEach(function (i) { i.addEventListener('input', function () { i.dataset.auto = '0'; actualizar(); }); });
     sel.forEach(function (c) { c.addEventListener('change', actualizar); });
-    document.getElementById('marcar-todo').addEventListener('click', function (e) { e.preventDefault(); sel.forEach(function (c) { c.checked = true; }); actualizar(); });
-    document.getElementById('marcar-nada').addEventListener('click', function (e) { e.preventDefault(); sel.forEach(function (c) { c.checked = false; }); actualizar(); });
+    function visible(c) { return !c.closest('tr').hidden; }
+    document.getElementById('marcar-todo').addEventListener('click', function (e) { e.preventDefault(); sel.forEach(function (c) { if (visible(c)) c.checked = true; }); actualizar(); aplicarFiltro(); });
+    document.getElementById('marcar-nada').addEventListener('click', function (e) { e.preventDefault(); sel.forEach(function (c) { if (visible(c)) c.checked = false; }); actualizar(); aplicarFiltro(); });
+
+    // Buscador: un número exacto de socio, o parte del nombre/apellidos (sin distinguir mayúsculas ni tildes)
+    var filtro = document.getElementById('filtro-socio'), soloMarc = document.getElementById('solo-marcados'), info = document.getElementById('filtro-info');
+    function norm(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+    var filas = Array.prototype.map.call(document.querySelectorAll('tbody tr'), function (tr) {
+        return { tr: tr, nombre: norm(tr.children[1].textContent), numero: tr.children[2].textContent.trim() };
+    });
+    function aplicarFiltro() {
+        var q = norm(filtro.value), n = 0;
+        var exacto = /^\d+$/.test(q) && filas.some(function (f) { return f.numero === q; });
+        filas.forEach(function (f) {
+            var ok = q === '' || (/^\d+$/.test(q) ? (exacto ? f.numero === q : f.numero.indexOf(q) === 0)
+                : q.split(/\s+/).every(function (p) { return f.nombre.indexOf(p) !== -1; }));
+            if (ok && soloMarc.checked && !f.tr.querySelector('input.sel').checked) ok = false;
+            f.tr.hidden = !ok;
+            if (ok) n++;
+        });
+        info.textContent = (q !== '' || soloMarc.checked) ? n + ' de ' + filas.length + ' socios a la vista' : '';
+    }
+    filtro.addEventListener('input', aplicarFiltro);
+    soloMarc.addEventListener('change', aplicarFiltro);
+    filtro.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault(); // Enter no envía el formulario: marca el socio encontrado si solo hay uno a la vista
+        var vis = filas.filter(function (f) { return !f.tr.hidden; });
+        if (vis.length === 1) { var c = vis[0].tr.querySelector('input.sel'); c.checked = !c.checked; actualizar(); filtro.select(); }
+    });
     if (base && base.value) base.dispatchEvent(new Event('input'));
     marcarExistentes(false);
 })();
