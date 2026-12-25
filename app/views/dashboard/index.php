@@ -21,6 +21,9 @@ $saludo = $hora < 13 ? 'Buenos días' : ($hora < 21 ? 'Buenas tardes' : 'Buenas 
     <div class="kpi oro"><span>Socios en alta</span><strong><?= $sociosActivos ?></strong><small><?= $aniversarios ?> Najalot/Hilulot registradas</small></div>
 </div>
 
+<?php if (!empty($migracionesPendientes)): ?>
+<div class="alerta-error">Hay <?= (int) $migracionesPendientes ?> actualización(es) de la base de datos pendiente(s). <a href="<?= Url::to('/mantenimiento') ?>">Aplicarlas ahora</a></div>
+<?php endif; ?>
 <?php if ($recibos['pendiente']['n'] + $recibos['impagado']['n'] > 0 || $remesasAbiertas): ?>
 <div class="kpis">
     <a class="kpi oro" href="<?= Url::to('/recibos?estado=pendiente') ?>" style="text-decoration:none"><span>Recibos pendientes de cobro</span><strong><?= $eur($recibos['pendiente']['total']) ?></strong><small><?= $recibos['pendiente']['n'] ?> recibo<?= $recibos['pendiente']['n'] === 1 ? '' : 's' ?></small></a>

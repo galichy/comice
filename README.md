@@ -155,3 +155,7 @@ El párrafo sobre el régimen fiscal (Ley 49/2002) es opcional y **no se añade 
 Muestra recibos pendientes de cobro, impagados (con los cinco más antiguos) y remesas por cerrar.
 
 Migración nueva: `010_auditoria_certificados.sql` (importar después de la 009).
+
+## Actualizar la base de datos (migraciones automáticas)
+
+Al desplegar una versión nueva, el administrador ve en el panel un aviso si hay migraciones pendientes. En **Administración → Actualizar BD** las aplica todas, en orden, con un clic (también por línea de comandos: `php cron/migrar.php`). Si una migración ya se había aplicado a mano, solo se registra. Haz copia de seguridad antes. Las cargas de datos de una sola vez (`datos/*.sql`) no se aplican solas.

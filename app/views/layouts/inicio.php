@@ -79,6 +79,7 @@ $v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
                 <div class="grupo">Administración</div>
                 <?= $enlace('/usuarios', 'Usuarios', 'users') ?>
                 <?= $enlace('/auditoria', 'Historial', 'hist') ?>
+                <?= $enlace('/mantenimiento', 'Actualizar BD', 'hist') ?>
                 <?= $enlace('/categorias', 'Categorías', 'cat') ?>
                 <?= $enlace('/conceptos-recibo', 'Conceptos de recibo', 'cat') ?>
                 <?= $enlace('/festividades', 'Festividades', 'fest') ?>

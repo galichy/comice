@@ -54,6 +54,7 @@ class DashboardController extends Controller
             'mesEntradas'    => (float) $mes['entradas'],
             'mesSalidas'     => (float) $mes['salidas'],
             'ultimos'        => $ultimos,
+            'migracionesPendientes' => Auth::usuarioActual()['rol_nombre'] === 'administrador' ? \App\Services\Migrador::numeroPendientes() : 0,
             'recibos'        => $recibos,
             'impagados'      => $impagados,
             'remesasAbiertas' => $remesasAbiertas,
