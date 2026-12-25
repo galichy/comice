@@ -490,7 +490,8 @@ INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
 SHABBAT {{fecha_hebrea}}
 {{fecha_gregoriana}}
 
-COMIENZO Y FIN SHABBAT: {{hora_entrada}} - {{hora_salida}}
+COMIENZO SHABBAT: {{hora_entrada}}
+FIN SHABBAT: {{hora_salida}}
 PERASHA: {{parasha}}
 
 HORARIO MINJA VIERNES: {{horario_minja_viernes}}
