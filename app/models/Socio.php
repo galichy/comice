@@ -7,7 +7,7 @@ use App\Core\Database;
 
 class Socio
 {
-    public static function listarTodos(string $filtroEstado = null): array
+    public static function listarTodos(string $filtroEstado = null, string $orden = 'nombre', string $dir = 'asc', string $q = ''): array
     {
         $pdo = Database::getConnection();
 
@@ -19,7 +19,21 @@ class Socio
             $params['estado'] = $filtroEstado;
         }
 
-        $sql .= ' ORDER BY apellidos, nombre';
+        if ($q !== '') {
+            $sql .= ($filtroEstado !== null ? ' AND' : ' WHERE') . ' (CONCAT_WS(\' \', apellidos, nombre) LIKE :q1 OR CONCAT_WS(\' \', nombre, apellidos) LIKE :q2 OR numero_socio LIKE :n OR telefono_movil LIKE :q3 OR email LIKE :q4)';
+            $like = '%' . $q . '%';
+            $params += ['q1' => $like, 'q2' => $like, 'q3' => $like, 'q4' => $like, 'n' => $q . '%'];
+        }
+
+        $d = strtolower($dir) === 'desc' ? 'DESC' : 'ASC';
+        $criterios = [
+            'numero'   => "numero_socio IS NULL, CAST(numero_socio AS UNSIGNED) $d, numero_socio $d, apellidos, nombre",
+            'nombre'   => "apellidos $d, nombre $d",
+            'telefono' => "telefono_movil = '' , telefono_movil $d, apellidos, nombre",
+            'email'    => "email IS NULL OR email = '', email $d, apellidos, nombre",
+            'estado'   => "estado $d, apellidos, nombre",
+        ];
+        $sql .= ' ORDER BY ' . ($criterios[$orden] ?? $criterios['nombre']);
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);

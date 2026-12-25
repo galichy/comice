@@ -13,11 +13,18 @@ class SociosController extends Controller
         $this->requerirLogin();
 
         $filtro = $_GET['estado'] ?? null;
-        $socios = Socio::listarTodos($filtro);
+        $filtro = in_array($filtro, ['alta', 'baja'], true) ? $filtro : null;
+        $orden = (string) ($_GET['orden'] ?? 'nombre');
+        $dir = ($_GET['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+        $q = trim((string) ($_GET['q'] ?? ''));
+        $socios = Socio::listarTodos($filtro, $orden, $dir, $q);
 
         $this->render('socios.index', [
             'socios' => $socios,
             'filtro' => $filtro,
+            'orden'  => $orden,
+            'dir'    => $dir,
+            'q'      => $q,
         ]);
     }
 
