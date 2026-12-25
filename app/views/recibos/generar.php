@@ -81,6 +81,7 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     </table>
     </div>
 
+    <div class="alerta-error" id="aviso-envio" hidden></div>
     <button type="submit" class="btn">Generar recibos</button>
     <a href="<?= Url::to('/recibos') ?>">Cancelar</a>
 </form>
@@ -112,6 +113,26 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
             .then(function (j) { if (mi === token) render(j.eventos); })
             .catch(function () {});
     }
+    // No deja generar si falta concepto, socio o importe (el servidor lo vuelve a comprobar)
+    var formulario = f.closest('form');
+    formulario.addEventListener('submit', function (e) {
+        var aviso = document.getElementById('aviso-envio'), faltas = [];
+        if (!document.getElementById('campo-concepto').value.trim()) faltas.push('Escribe el concepto.');
+        var marcados = Array.prototype.filter.call(document.querySelectorAll('input.sel'), function (c) { return c.checked; });
+        if (!marcados.length) faltas.push('Marca al menos un socio.');
+        var sinImporte = marcados.filter(function (c) {
+            var v = String(c.closest('tr').querySelector('input.imp').value).replace(',', '.').trim();
+            return v === '' || isNaN(v) || parseFloat(v) <= 0;
+        });
+        if (sinImporte.length) faltas.push('Hay ' + sinImporte.length + ' socio' + (sinImporte.length === 1 ? '' : 's') + ' marcado' + (sinImporte.length === 1 ? '' : 's') + ' sin importe válido: ' +
+            sinImporte.slice(0, 5).map(function (c) { return c.closest('tr').children[1].textContent.trim(); }).join('; ') + (sinImporte.length > 5 ? '…' : '') + '.');
+        if (faltas.length) {
+            e.preventDefault();
+            aviso.textContent = faltas.join(' ');
+            aviso.hidden = false;
+            aviso.scrollIntoView({block: 'center'});
+        }
+    });
     f.addEventListener('input', pintar); f.addEventListener('change', pintar); pintar();
 
     var sel = document.querySelectorAll('input.sel');

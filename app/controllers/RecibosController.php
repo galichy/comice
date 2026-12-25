@@ -113,7 +113,8 @@ class RecibosController extends Controller
                 $sid = (int) $sid;
                 $imp = str_replace(',', '.', trim((string) ($importes[$sid] ?? '')));
                 if ($imp === '' || !is_numeric($imp) || (float) $imp <= 0 || (float) $imp > 99999999) {
-                    $errores[] = 'Importe no válido para el socio nº ' . $sid . ' (debe ser mayor que 0).';
+                    $sc = Socio::buscarPorId($sid);
+                    $errores[] = 'Falta un importe válido (mayor que 0) para ' . ($sc ? $sc['apellidos'] . ', ' . $sc['nombre'] : 'el socio ' . $sid) . '.';
                     continue;
                 }
                 $items[] = ['socio_id' => $sid, 'importe' => number_format((float) $imp, 2, '.', '')];
