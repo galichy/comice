@@ -22,10 +22,35 @@ class ConceptosReciboController extends Controller
         if ($n === '' || mb_strlen($n) > 150) {
             $this->redirigir('/conceptos-recibo?error=' . urlencode('Escribe un concepto (máximo 150 caracteres).'));
         }
-        if (!ConceptoRecibo::crear($n)) {
+        $imp = self::leerImporte($_POST['importe'] ?? '');
+        if ($imp === null) {
+            $this->redirigir('/conceptos-recibo?error=' . urlencode('El importe no es válido (usa 0 si no tiene importe fijo).'));
+        }
+        if (!ConceptoRecibo::crear($n, $imp)) {
             $this->redirigir('/conceptos-recibo?error=' . urlencode('Ese concepto ya existe.'));
         }
         $this->redirigir('/conceptos-recibo');
+    }
+
+    public function importe(string $id): void
+    {
+        $this->requerirRol(self::ROLES);
+        $imp = self::leerImporte($_POST['importe'] ?? '');
+        if ($imp === null) {
+            $this->redirigir('/conceptos-recibo?error=' . urlencode('El importe no es válido.'));
+        }
+        ConceptoRecibo::cambiarImporte((int) $id, $imp);
+        $this->redirigir('/conceptos-recibo');
+    }
+
+    /** Importe ≥ 0 con coma o punto; vacío cuenta como 0. null si no es válido. */
+    private static function leerImporte($v): ?float
+    {
+        $v = str_replace(',', '.', trim((string) $v));
+        if ($v === '') {
+            return 0.0;
+        }
+        return is_numeric($v) && (float) $v >= 0 && (float) $v < 100000 ? (float) $v : null;
     }
 
     public function eliminar(string $id): void

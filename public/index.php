@@ -97,6 +97,7 @@ $router->get('/recibos/pdf/{id}', 'RecibosController', 'pdf');
 
 $router->get('/conceptos-recibo', 'ConceptosReciboController', 'index');
 $router->post('/conceptos-recibo/crear', 'ConceptosReciboController', 'crear');
+$router->post('/conceptos-recibo/importe/{id}', 'ConceptosReciboController', 'importe');
 $router->post('/conceptos-recibo/eliminar/{id}', 'ConceptosReciboController', 'eliminar');
 $router->get('/mantenimiento', 'MantenimientoController', 'index');
 $router->post('/mantenimiento/actualizar', 'MantenimientoController', 'actualizar');

@@ -145,21 +145,21 @@ class Recibo
         return $stmt->fetchAll();
     }
 
-    /** Socios (ids) que ya tienen un recibo vigente (no anulado) en ese periodo. */
-    public static function sociosConReciboEnPeriodo(string $periodo): array
+    /** Socios (ids) que ya tienen un recibo vigente (no anulado) con ese periodo y concepto. */
+    public static function sociosConReciboEnPeriodo(string $periodo, string $concepto): array
     {
-        $stmt = Database::getConnection()->prepare("SELECT socio_id FROM recibos WHERE periodo = :p AND estado <> 'anulado'");
-        $stmt->execute(['p' => $periodo]);
+        $stmt = Database::getConnection()->prepare("SELECT socio_id FROM recibos WHERE periodo = :p AND concepto = :c AND estado <> 'anulado'");
+        $stmt->execute(['p' => $periodo, 'c' => $concepto]);
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
-    /** ['periodo' => [socio_id, ...]] de los recibos vigentes (no anulados), para avisar al generar. */
+    /** ['periodo|concepto' => [socio_id, ...]] de los recibos vigentes (no anulados), para avisar al generar. */
     public static function sociosPorPeriodo(): array
     {
         $res = [];
-        $rows = Database::getConnection()->query("SELECT periodo, socio_id FROM recibos WHERE estado <> 'anulado'")->fetchAll();
+        $rows = Database::getConnection()->query("SELECT periodo, concepto, socio_id FROM recibos WHERE estado <> 'anulado'")->fetchAll();
         foreach ($rows as $r) {
-            $res[$r['periodo']][] = (int) $r['socio_id'];
+            $res[$r['periodo'] . '|' . $r['concepto']][] = (int) $r['socio_id'];
         }
         return $res;
     }
@@ -178,7 +178,7 @@ class Recibo
         try {
             $anio = (int) substr($fechaEmision, 0, 4);
             $ultimo = self::ultimoNumeroDelAnio($pdo, $anio);
-            $yaTienen = array_flip(self::sociosConReciboEnPeriodo($periodo));
+            $yaTienen = array_flip(self::sociosConReciboEnPeriodo($periodo, $concepto));
 
             $ins = $pdo->prepare(
                 'INSERT INTO recibos (numero, socio_id, periodo, concepto, importe, estado, fecha_emision)

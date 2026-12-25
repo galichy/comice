@@ -9,6 +9,19 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
 <h1>Generar recibos</h1>
 <p>Crea de una vez los recibos de un periodo. Cada socio recibe el importe de su cuota habitual (editable aquí); los que ya tienen recibo en ese periodo se omiten.</p>
 
+<?php if (isset($creados)): ?>
+<div class="alerta-ok" id="flash-generado" role="status">
+    <?php if ($creados > 0): ?>
+        ✔ <?= $creados ?> recibo<?= $creados === 1 ? ' generado' : 's generados' ?>.
+    <?php else: ?>
+        No se ha generado ningún recibo.
+    <?php endif; ?>
+    <?php if (!empty($omitidos)): ?> <?= $omitidos ?> omitido<?= $omitidos === 1 ? '' : 's' ?> por tener ya ese recibo (mismo periodo y concepto).<?php endif; ?>
+    <a href="<?= Url::to('/recibos?periodo=' . rawurlencode($datos['periodo'])) ?>">Ver recibos del periodo</a>
+</div>
+<script>setTimeout(function () { var e = document.getElementById('flash-generado'); if (e) e.hidden = true; }, 7000);</script>
+<?php endif; ?>
+
 <?php if (!empty($errores)): ?>
     <div class="alerta-error"><ul style="margin:0;padding-left:18px;"><?php foreach ($errores as $e): ?><li><?= htmlspecialchars($e) ?></li><?php endforeach; ?></ul></div>
 <?php endif; ?>
@@ -32,7 +45,7 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     <?php if ($conceptos): ?>
     <select id="elegir-concepto" aria-label="Elegir un concepto de la lista">
         <option value="">— Elegir de la lista de conceptos —</option>
-        <?php foreach ($conceptos as $cr): ?><option value="<?= htmlspecialchars($cr['nombre']) ?>"><?= htmlspecialchars($cr['nombre']) ?></option><?php endforeach; ?>
+        <?php foreach ($conceptos as $cr): ?><option value="<?= htmlspecialchars($cr['nombre']) ?>"><?= htmlspecialchars($cr['nombre']) ?><?= (float) $cr['importe'] > 0 ? ' · ' . number_format((float) $cr['importe'], 2, ',', '') . ' €' : '' ?></option><?php endforeach; ?>
     </select>
     <?php endif; ?>
     <input type="text" id="campo-concepto" name="concepto" maxlength="255" required value="<?= htmlspecialchars($datos['concepto']) ?>">
@@ -40,7 +53,7 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     <script>
         (function () {
             var sel = document.getElementById('elegir-concepto'), campo = document.getElementById('campo-concepto');
-            if (sel) sel.addEventListener('change', function () { if (sel.value) { campo.value = sel.value; sel.value = ''; campo.focus(); } });
+            if (sel) sel.addEventListener('change', function () { if (sel.value) { campo.value = sel.value; sel.value = ''; campo.dispatchEvent(new Event('input')); campo.focus(); } });
         })();
     </script>
 
@@ -150,17 +163,39 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     // Al cambiar el periodo se vuelve a marcar quién ya tiene recibo en ese periodo
     var porPeriodo = <?= json_encode($porPeriodo ?? new stdClass(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
     var periodo = document.querySelector('input[name=periodo]');
+    var campoConcepto = document.getElementById('campo-concepto');
     function marcarExistentes(desmarcar) {
-        var ya = porPeriodo[periodo.value.trim()] || [];
+        var ya = porPeriodo[periodo.value.trim() + '|' + campoConcepto.value.trim()] || [];
         document.querySelectorAll('tbody tr').forEach(function (tr) {
             var et = tr.querySelector('.aviso-tiene'), c = tr.querySelector('input.sel');
             var tiene = ya.indexOf(parseInt(et.dataset.socio, 10)) !== -1;
             et.hidden = !tiene;
-            if (desmarcar) c.checked = !tiene && num(tr.querySelector('input.imp').value) > 0;
+            if (desmarcar) {
+                if (tiene) c.checked = false;
+                else if (!conceptoAplicado && tr.querySelector('input.imp').dataset.cuota === '1' && num(tr.querySelector('input.imp').value) > 0) c.checked = true;
+            }
         });
         actualizar();
     }
     periodo.addEventListener('input', function () { marcarExistentes(true); });
+
+    // Importe por defecto del concepto: si es > 0 se pone en todos los socios; si es 0 vuelve la cuota habitual de cada uno
+    var importesConcepto = <?= json_encode(array_column($conceptos ?? \App\Models\ConceptoRecibo::todos(), 'importe', 'nombre'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+    var conceptoAplicado = false;
+    document.querySelectorAll('input.imp').forEach(function (i) { i.dataset.orig = i.value; });
+    function aplicarImporteConcepto() {
+        var v = parseFloat(importesConcepto[campoConcepto.value.trim()] || 0);
+        if (v > 0) {
+            document.querySelectorAll('input.imp').forEach(function (i) { i.value = v.toFixed(2).replace('.', ','); i.dataset.auto = '1'; });
+            conceptoAplicado = true;
+        } else if (conceptoAplicado) {
+            document.querySelectorAll('input.imp').forEach(function (i) { i.value = i.dataset.orig; });
+            conceptoAplicado = false;
+        }
+        marcarExistentes(false);
+        actualizar();
+    }
+    campoConcepto.addEventListener('input', aplicarImporteConcepto);
     // El importe base rellena solo los socios sin cuota fijada y con el campo vacío o autorrellenado
     if (base) base.addEventListener('input', function () {
         document.querySelectorAll('input.imp').forEach(function (i) {
@@ -206,5 +241,6 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     });
     if (base && base.value) base.dispatchEvent(new Event('input'));
     marcarExistentes(false);
+    if (parseFloat(importesConcepto[campoConcepto.value.trim()] || 0) > 0) aplicarImporteConcepto();
 })();
 </script>

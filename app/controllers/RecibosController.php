@@ -61,7 +61,24 @@ class RecibosController extends Controller
     public function mostrarGenerar(): void
     {
         $this->requerirRol(self::ROLES_GESTION);
-        $this->render('recibos.generar', $this->datosGenerar(['errores' => [], 'datos' => $this->valoresPorDefecto()]));
+        $datos = $this->valoresPorDefecto();
+        // Tras generar volvemos aquí conservando periodo, concepto y fecha para seguir con el mismo concepto
+        $extra = ['errores' => [], 'datos' => $datos];
+        if (isset($_GET['ok'])) {
+            foreach (['periodo' => 20, 'concepto' => 255] as $k => $max) {
+                $v = trim((string) ($_GET[$k] ?? ''));
+                if ($v !== '' && mb_strlen($v) <= $max) {
+                    $datos[$k] = $v;
+                }
+            }
+            $f = (string) ($_GET['fecha'] ?? '');
+            if (($dt = \DateTime::createFromFormat('Y-m-d', $f)) && $dt->format('Y-m-d') === $f) {
+                $datos['fecha_emision'] = $f;
+            }
+            $extra = ['errores' => [], 'datos' => $datos, 'marcados' => [], 'importes' => [],
+                'creados' => (int) ($_GET['n'] ?? 0), 'omitidos' => (int) ($_GET['omitidos'] ?? 0)];
+        }
+        $this->render('recibos.generar', $this->datosGenerar($extra));
     }
 
     private function valoresPorDefecto(): array
@@ -77,9 +94,10 @@ class RecibosController extends Controller
     private function datosGenerar(array $extra): array
     {
         $periodo = trim((string) (($extra['datos']['periodo'] ?? '')));
+        $concepto = trim((string) (($extra['datos']['concepto'] ?? '')));
         return $extra + [
             'socios'     => Socio::listarTodos('alta'),
-            'yaTienen'   => $periodo !== '' ? Recibo::sociosConReciboEnPeriodo($periodo) : [],
+            'yaTienen'   => $periodo !== '' ? Recibo::sociosConReciboEnPeriodo($periodo, $concepto) : [],
             'porPeriodo' => Recibo::sociosPorPeriodo(),
         ];
     }
@@ -143,8 +161,10 @@ class RecibosController extends Controller
         }
 
         $res = Recibo::generarLote($items, $d['periodo'], $d['concepto'], $d['fecha_emision']);
-        $this->redirigir('/recibos?ok=generados&n=' . $res['creados'] . '&omitidos=' . $res['omitidos']
-            . '&periodo=' . rawurlencode($d['periodo']));
+        $this->redirigir('/recibos/generar?' . http_build_query([
+            'ok' => 'generados', 'n' => $res['creados'], 'omitidos' => $res['omitidos'],
+            'periodo' => $d['periodo'], 'concepto' => $d['concepto'], 'fecha' => $d['fecha_emision'],
+        ]));
     }
 
     // ------------------------------------------------------------ cobrar

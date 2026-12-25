@@ -484,5 +484,6 @@ Shabbat Shalom.');
 -- Catálogo de conceptos de recibo (sugerencias al generar recibos)
 CREATE TABLE conceptos_recibo (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(150) NOT NULL UNIQUE
+  nombre VARCHAR(150) NOT NULL UNIQUE,
+  importe DECIMAL(10,2) NOT NULL DEFAULT 0   -- importe por defecto del concepto (0 = sin importe fijo)
 ) ENGINE=InnoDB;
