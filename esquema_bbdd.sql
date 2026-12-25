@@ -249,7 +249,8 @@ CREATE TABLE config_comunidad (
   sepa_identificador_acreedor VARCHAR(35) NULL, -- ES + 2 dígitos de control + 3 letras/dígitos + CIF
   certificado_firmante VARCHAR(100) NULL,       -- quien firma los certificados de cuotas
   certificado_cargo VARCHAR(100) NULL,
-  certificado_texto_legal TEXT NULL,            -- párrafo sobre el régimen fiscal de la entidad (Ley 49/2002)
+  certificado_domicilio VARCHAR(200) NULL,       -- domicilio de la entidad, para el encabezado del certificado
+  certificado_texto_legal TEXT NULL,            -- declaraciones del certificado (régimen fiscal de la entidad)
   CONSTRAINT chk_config_singleton CHECK (id = 1)
 ) ENGINE=InnoDB;
 
@@ -479,3 +480,9 @@ INSERT INTO plantillas_mensaje (tipo, canal, asunto, cuerpo) VALUES
 'Estimados socios, les recordamos el horario de Shabat de esta semana ({{fecha_gregoriana}}).
 Les esperamos en la sinagoga.
 Shabbat Shalom.');
+
+-- Catálogo de conceptos de recibo (sugerencias al generar recibos)
+CREATE TABLE conceptos_recibo (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(150) NOT NULL UNIQUE
+) ENGINE=InnoDB;

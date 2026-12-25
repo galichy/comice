@@ -18,7 +18,7 @@ class ConfigComunidad
         'latitud' => 'Latitud', 'longitud' => 'Longitud', 'minutos_antelacion_velas' => 'Minutos de antelación de velas',
         'hora_envio_recordatorio_shabat' => 'Hora de envío', 'dia_envio_recordatorio_shabat' => 'Día de envío',
         'sepa_nombre_acreedor' => 'Nombre del acreedor SEPA', 'sepa_cif' => 'CIF', 'sepa_identificador_acreedor' => 'Identificador del acreedor SEPA',
-        'certificado_firmante' => 'Firmante de certificados', 'certificado_cargo' => 'Cargo del firmante', 'certificado_texto_legal' => 'Texto legal del certificado',
+        'certificado_firmante' => 'Firmante de certificados', 'certificado_cargo' => 'Cargo del firmante', 'certificado_domicilio' => 'Domicilio de la entidad', 'certificado_texto_legal' => 'Texto legal del certificado',
     ];
 
     public static function actualizar(array $datos): void
@@ -36,6 +36,7 @@ class ConfigComunidad
             'sepa_identificador_acreedor'    => strtoupper(preg_replace('/\s+/', '', (string) ($datos['sepa_identificador_acreedor'] ?? ''))) ?: null,
             'certificado_firmante'           => trim((string) ($datos['certificado_firmante'] ?? '')) ?: null,
             'certificado_cargo'              => trim((string) ($datos['certificado_cargo'] ?? '')) ?: null,
+            'certificado_domicilio'          => trim((string) ($datos['certificado_domicilio'] ?? '')) ?: null,
             'certificado_texto_legal'        => trim((string) ($datos['certificado_texto_legal'] ?? '')) ?: null,
         ];
         $pdo->prepare(
@@ -45,7 +46,7 @@ class ConfigComunidad
                 dia_envio_recordatorio_shabat = :dia_envio_recordatorio_shabat,
                 sepa_nombre_acreedor = :sepa_nombre_acreedor, sepa_cif = :sepa_cif,
                 sepa_identificador_acreedor = :sepa_identificador_acreedor,
-                certificado_firmante = :certificado_firmante, certificado_cargo = :certificado_cargo,
+                certificado_firmante = :certificado_firmante, certificado_cargo = :certificado_cargo, certificado_domicilio = :certificado_domicilio,
                 certificado_texto_legal = :certificado_texto_legal
              WHERE id = 1'
         )->execute($nuevo);

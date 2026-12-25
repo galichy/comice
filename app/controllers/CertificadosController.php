@@ -64,6 +64,8 @@ class CertificadosController extends Controller
             'lineas'      => $lineas,
             'firmante'    => (string) ($c['certificado_firmante'] ?? ''),
             'cargo'       => (string) ($c['certificado_cargo'] ?? ''),
+            'domicilio'   => (string) ($c['certificado_domicilio'] ?? ''),
+            'tratamiento' => (string) ($socio['tratamiento'] ?? ''),
             'texto_legal' => (string) ($c['certificado_texto_legal'] ?? ''),
             'logo'        => __DIR__ . '/../../public/img/logo.png',
         ]);

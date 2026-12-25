@@ -27,7 +27,8 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
         </div>
     </div>
     <label>Concepto *</label>
-    <input type="text" name="concepto" maxlength="255" required value="<?= htmlspecialchars($datos['concepto']) ?>">
+    <input type="text" name="concepto" maxlength="255" required list="lista-conceptos" autocomplete="off" value="<?= htmlspecialchars($datos['concepto']) ?>">
+    <datalist id="lista-conceptos"><?php foreach (\App\Models\ConceptoRecibo::todos() as $cr): ?><option value="<?= htmlspecialchars($cr['nombre']) ?>"><?php endforeach; ?></datalist>
 
     <label>Importe para los socios sin cuota habitual (€)</label>
     <input type="text" id="importe-base" name="importe_base" inputmode="decimal" maxlength="10" value="<?= htmlspecialchars($datos['importe_base']) ?>" placeholder="Opcional">

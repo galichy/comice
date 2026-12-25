@@ -11,6 +11,8 @@ class PdfTexto
     private string $c = '';
     private ?array $logo = null;
     public float $y = 0;
+    /** Familia tipográfica: 'H' = Helvetica, 'T' = Times. */
+    public string $familia = 'H';
 
     public function __construct(?array $logoJpeg = null)
     {
@@ -38,14 +40,20 @@ class PdfTexto
         return mb_strlen($t) * $tam * ($neg ? 0.57 : 0.53);
     }
 
+    private function factor(bool $neg): float
+    {
+        return $this->familia === 'T' ? ($neg ? 0.49 : 0.45) : ($neg ? 0.57 : 0.53);
+    }
+
     public function texto(float $x, float $y, string $t, float $tam = 11, bool $neg = false, array $rgb = [0.1, 0.1, 0.2]): void
     {
-        $this->c .= sprintf("BT /%s %.1f Tf %.3f %.3f %.3f rg %.1f %.1f Td (%s) Tj ET\n", $neg ? 'F2' : 'F1', $tam, $rgb[0], $rgb[1], $rgb[2], $x, $y, self::cp($t));
+        $f = $this->familia === 'T' ? ($neg ? 'F4' : 'F3') : ($neg ? 'F2' : 'F1');
+        $this->c .= sprintf("BT /%s %.1f Tf %.3f %.3f %.3f rg %.1f %.1f Td (%s) Tj ET\n", $f, $tam, $rgb[0], $rgb[1], $rgb[2], $x, $y, self::cp($t));
     }
 
     public function textoDerecha(float $xDer, float $y, string $t, float $tam = 11, bool $neg = false, array $rgb = [0.1, 0.1, 0.2]): void
     {
-        $this->texto($xDer - self::ancho($t, $tam, $neg), $y, $t, $tam, $neg, $rgb);
+        $this->texto($xDer - mb_strlen($t) * $tam * $this->factor($neg), $y, $t, $tam, $neg, $rgb);
     }
 
     public function linea(float $x1, float $y1, float $x2, float $y2, array $rgb = [0.8, 0.82, 0.88], float $g = 0.7): void
@@ -63,10 +71,23 @@ class PdfTexto
         return $ancho;
     }
 
+    /** Logotipo muy tenue centrado, como marca de agua (se dibuja antes del texto de la página). */
+    public function marcaAgua(float $centroX, float $centroY, float $alto, float $opacidad = 0.12): void
+    {
+        if (!$this->logo) {
+            return;
+        }
+        $ancho = $alto * $this->logo['w'] / $this->logo['h'];
+        $this->c .= sprintf("q /GS1 gs %.1f 0 0 %.1f %.1f %.1f cm /Im1 Do Q\n", $ancho, $alto, $centroX - $ancho / 2, $centroY - $alto / 2);
+        $this->opacidad = $opacidad;
+    }
+
+    private float $opacidad = 0.12;
+
     /** Párrafo con salto de línea automático; pasa de página si hace falta. Devuelve la nueva y. */
     public function parrafo(string $t, float $x, float $ancho, float $tam = 11, bool $neg = false, float $interlineado = 1.45, array $rgb = [0.1, 0.1, 0.2]): float
     {
-        $max = max(10, (int) floor($ancho / ($tam * ($neg ? 0.57 : 0.53))));
+        $max = max(10, (int) floor($ancho / ($tam * $this->factor($neg))));
         foreach (preg_split('/\R/u', $t) as $bloque) {
             $lineas = $bloque === '' ? [''] : explode("\n", wordwrap($bloque, $max, "\n", true));
             foreach ($lineas as $l) {
@@ -91,13 +112,16 @@ class PdfTexto
         $kids = [];
         $objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
         $objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-        $siguiente = 5;
+        $objs[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>';
+        $objs[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>';
+        $objs[8] = sprintf('<< /Type /ExtGState /ca %.2f /CA %.2f >>', $this->opacidad, $this->opacidad);
+        $siguiente = 9;
         $imgRef = '';
+        $objs[5] = '<< >>';
         if ($this->logo) {
             $objs[5] = sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream",
                 $this->logo['w'], $this->logo['h'], strlen($this->logo['datos']), $this->logo['datos']);
             $imgRef = ' /XObject << /Im1 5 0 R >>';
-            $siguiente = 6;
         }
         foreach ($this->paginas as $i => $contenido) {
             $pagObj = $siguiente++;
@@ -105,7 +129,7 @@ class PdfTexto
             $kids[] = "$pagObj 0 R";
             $pie = sprintf("BT /F1 8 Tf 0.5 0.52 0.58 rg 56 36 Td (%s) Tj ET\n", self::cp('Página ' . ($i + 1) . ' de ' . $n));
             $contenido .= $pie;
-            $objs[$pagObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>' . $imgRef . " >> /Contents $conObj 0 R >>";
+            $objs[$pagObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 6 0 R /F4 7 0 R >> /ExtGState << /GS1 8 0 R >>' . $imgRef . " >> /Contents $conObj 0 R >>";
             $objs[$conObj] = '<< /Length ' . strlen($contenido) . " >>\nstream\n$contenido\nendstream";
         }
         $objs[2] = '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . $n . ' >>';

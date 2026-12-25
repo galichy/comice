@@ -51,9 +51,11 @@
     <input type="text" name="certificado_firmante" maxlength="100" value="<?= htmlspecialchars($config['certificado_firmante'] ?? '') ?>" placeholder="Nombre y apellidos de quien firma">
     <label>Cargo</label>
     <input type="text" name="certificado_cargo" maxlength="100" value="<?= htmlspecialchars($config['certificado_cargo'] ?? '') ?>" placeholder="Tesorero / Presidente…">
-    <label>Párrafo sobre el régimen fiscal de la entidad (opcional)</label>
-    <textarea name="certificado_texto_legal" rows="4" placeholder="Si la comunidad está acogida a la Ley 49/2002, indíquelo aquí con la redacción que os confirme vuestro asesor."><?= htmlspecialchars($config['certificado_texto_legal'] ?? '') ?></textarea>
-    <p class="nota">Se añade tal cual al certificado. Si lo dejas vacío, el certificado no menciona ningún régimen fiscal.</p>
+    <label>Domicilio de la entidad</label>
+    <input type="text" name="certificado_domicilio" maxlength="200" value="<?= htmlspecialchars($config['certificado_domicilio'] ?? '') ?>" placeholder="calle Sargento Coriat nº 8">
+    <label>Declaraciones del certificado (Primero, Segundo, Tercero…)</label>
+    <textarea name="certificado_texto_legal" rows="10"><?= htmlspecialchars($config['certificado_texto_legal'] ?? '') ?></textarea>
+    <p class="nota">Aparece tal cual bajo «DECLARA». Separa cada apartado con una línea en blanco. El CIF es el de «Datos SEPA» (arriba).</p>
 
     <button type="submit" class="btn">Guardar</button>
 </form>

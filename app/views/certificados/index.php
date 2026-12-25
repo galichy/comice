@@ -8,7 +8,7 @@ $eur = fn($n) => number_format((float) $n, 2, ',', '.') . ' €';
 
 <?php if ($faltan): ?>
     <div class="alerta-error">Antes de emitir certificados completa en «Config. hebreo» el <strong>CIF</strong> de la entidad y el <strong>firmante</strong> (nombre y cargo).
-        Revisa también con vuestro asesor el párrafo sobre el régimen fiscal de la entidad (Ley 49/2002).</div>
+        Comprueba también el domicilio y las declaraciones en esa misma pantalla.</div>
 <?php endif; ?>
 
 <form method="GET" action="<?= Url::to('/certificados') ?>">
