@@ -43,10 +43,24 @@ class Recibo
         $pagina = max(1, $pagina);
         $limite = self::POR_PAGINA;
         $offset = ($pagina - 1) * $limite;
-        $stmt = $pdo->prepare(self::SELECT . " WHERE $where ORDER BY r.fecha_emision DESC, r.id DESC LIMIT $limite OFFSET $offset");
+        $stmt = $pdo->prepare(self::SELECT . " WHERE $where ORDER BY " . self::orden($f) . " LIMIT $limite OFFSET $offset");
         $stmt->execute($params);
 
         return ['filas' => $stmt->fetchAll(), 'total' => $total, 'paginas' => max(1, (int) ceil($total / $limite))];
+    }
+
+    private static function orden(array $f): string
+    {
+        $d = (($f['dir'] ?? '') === 'asc') ? 'ASC' : 'DESC';
+        return match ($f['orden'] ?? '') {
+            'numero'   => "r.numero $d, r.id $d",
+            'socio'    => "s.apellidos $d, s.nombre $d, r.id DESC",
+            'concepto' => "r.concepto $d, r.id DESC",
+            'importe'  => "r.importe $d, r.id DESC",
+            'estado'   => "r.estado $d, r.fecha_emision DESC, r.id DESC",
+            'emision'  => "r.fecha_emision $d, r.id $d",
+            default    => 'r.fecha_emision DESC, r.id DESC',
+        };
     }
 
     /** Totales por estado respetando el periodo / texto / socio (no el estado). */

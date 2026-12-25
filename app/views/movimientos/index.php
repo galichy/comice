@@ -1,9 +1,20 @@
-<?php use App\Core\Url; ?>
+<?php
+use App\Core\Url;
+
+$ordenAct = $filtros['orden'] ?: 'fecha';
+$cab = function (string $clave, string $texto) use ($filtros, $ordenAct): string {
+    $nueva = ($ordenAct === $clave && $filtros['dir'] === 'asc') ? 'desc' : 'asc';
+    $q = array_filter(['caja_id' => $filtros['caja_id'], 'tipo' => $filtros['tipo'], 'orden' => $clave, 'dir' => $nueva], fn($v) => $v !== '' && $v !== null);
+    $flecha = $ordenAct === $clave ? ($filtros['dir'] === 'asc' ? ' ▲' : ' ▼') : '';
+    return '<th><a href="' . Url::to('/movimientos') . '?' . http_build_query($q) . '" style="color:inherit;text-decoration:none">' . htmlspecialchars($texto) . $flecha . '</a></th>';
+};
+?>
 <h1>Movimientos</h1>
 
 <p><a href="<?= Url::to('/movimientos/crear') ?>" class="btn">+ Nuevo movimiento</a></p>
 
 <form method="GET" action="<?= Url::to('/movimientos') ?>" style="margin-bottom: 16px;">
+    <?php if ($filtros['orden']): ?><input type="hidden" name="orden" value="<?= htmlspecialchars($filtros['orden']) ?>"><input type="hidden" name="dir" value="<?= htmlspecialchars($filtros['dir']) ?>"><?php endif; ?>
     <label style="display:inline-block; margin-right: 8px;">Caja:
         <select name="caja_id" onchange="this.form.submit()">
             <option value="">Todas</option>
@@ -27,14 +38,14 @@
 <table>
     <thead>
         <tr>
-            <th>Fecha</th>
-            <th>Caja</th>
-            <th>Tipo</th>
-            <th>Categoría</th>
-            <th>Concepto</th>
-            <th>Socio</th>
-            <th>Importe</th>
-            <th>Registrado por</th>
+            <?= $cab('fecha', 'Fecha') ?>
+            <?= $cab('caja', 'Caja') ?>
+            <?= $cab('tipo', 'Tipo') ?>
+            <?= $cab('categoria', 'Categoría') ?>
+            <?= $cab('concepto', 'Concepto') ?>
+            <?= $cab('socio', 'Socio') ?>
+            <?= $cab('importe', 'Importe') ?>
+            <?= $cab('usuario', 'Registrado por') ?>
             <th>Acciones</th>
         </tr>
     </thead>

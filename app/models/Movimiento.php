@@ -37,7 +37,19 @@ class Movimiento
             $params['tipo'] = $filtros['tipo'];
         }
 
-        $sql .= ' ORDER BY m.fecha DESC, m.id DESC';
+        $d = (($filtros['dir'] ?? '') === 'asc') ? 'ASC' : 'DESC';
+        $orden = match ($filtros['orden'] ?? '') {
+            'caja'      => "c.nombre $d, m.fecha DESC, m.id DESC",
+            'tipo'      => "m.tipo $d, m.fecha DESC, m.id DESC",
+            'categoria' => "cat.nombre $d, m.fecha DESC, m.id DESC",
+            'concepto'  => "m.concepto $d, m.id DESC",
+            'socio'     => "s.apellidos IS NULL, s.apellidos $d, s.nombre $d, m.id DESC",
+            'importe'   => "m.importe $d, m.id DESC",
+            'usuario'   => "u.nombre $d, m.fecha DESC, m.id DESC",
+            'fecha'     => "m.fecha $d, m.id $d",
+            default     => 'm.fecha DESC, m.id DESC',
+        };
+        $sql .= ' ORDER BY ' . $orden;
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);

@@ -9,7 +9,15 @@ $gestiona = in_array($rol, ['administrador', 'tesorero', 'secretaria'], true);
 $eur = fn($n) => number_format((float) $n, 2, ',', '.') . ' €';
 $fecha = fn($f) => $f ? date('d/m/Y', strtotime($f)) : '—';
 $filas = $resultado['filas'];
-$hayFiltros = array_filter($filtros, fn($v) => $v !== '' && $v !== null);
+$hayFiltros = array_filter(array_diff_key($filtros, ['orden' => 1, 'dir' => 1]), fn($v) => $v !== '' && $v !== null);
+$ordenAct = $filtros['orden'] ?: 'emision';
+$dirAct = $filtros['dir'] ?: 'desc';
+$cab = function (string $clave, string $texto, string $estilo = '') use ($filtros, $ordenAct, $dirAct): string {
+    $nueva = ($ordenAct === $clave && $dirAct === 'asc') ? 'desc' : 'asc';
+    $q = array_filter(array_merge($filtros, ['orden' => $clave, 'dir' => $nueva, 'pagina' => '']), fn($v) => $v !== '' && $v !== null);
+    $flecha = $ordenAct === $clave ? ($dirAct === 'asc' ? ' ▲' : ' ▼') : '';
+    return '<th' . ($estilo ? ' style="' . $estilo . '"' : '') . '><a href="' . Url::to('/recibos') . '?' . http_build_query($q) . '" style="color:inherit;text-decoration:none">' . htmlspecialchars($texto) . $flecha . '</a></th>';
+};
 $enlace = function (array $cambios) use ($filtros): string {
     $q = array_filter(array_merge($filtros, $cambios), fn($v) => $v !== '' && $v !== null);
     return Url::to('/recibos') . ($q ? '?' . http_build_query($q) : '');
@@ -50,6 +58,7 @@ $errores = [
 
 <form method="GET" action="<?= Url::to('/recibos') ?>">
     <?php if ($filtros['socio_id']): ?><input type="hidden" name="socio_id" value="<?= (int) $filtros['socio_id'] ?>"><?php endif; ?>
+    <?php if ($filtros['orden']): ?><input type="hidden" name="orden" value="<?= htmlspecialchars($filtros['orden']) ?>"><input type="hidden" name="dir" value="<?= htmlspecialchars($filtros['dir']) ?>"><?php endif; ?>
     <label>Buscar
         <input type="search" name="q" value="<?= htmlspecialchars($filtros['q']) ?>" placeholder="Socio, nº de orden, nº de recibo, concepto…" style="min-width:260px;">
     </label>
@@ -89,12 +98,12 @@ $errores = [
     <thead>
         <tr>
             <?php if ($gestiona): ?><th><input type="checkbox" id="marcar-todos" title="Marcar los cobrables de esta página" aria-label="Marcar todos"></th><?php endif; ?>
-            <th>Nº</th>
-            <th>Socio</th>
-            <th>Concepto</th>
-            <th>Emisión</th>
-            <th style="text-align:right">Importe</th>
-            <th>Estado</th>
+            <?= $cab('numero', 'Nº') ?>
+            <?= $cab('socio', 'Socio') ?>
+            <?= $cab('concepto', 'Concepto') ?>
+            <?= $cab('emision', 'Emisión') ?>
+            <?= $cab('importe', 'Importe', 'text-align:right') ?>
+            <?= $cab('estado', 'Estado') ?>
             <th>Acciones</th>
         </tr>
     </thead>

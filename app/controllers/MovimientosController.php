@@ -19,6 +19,8 @@ class MovimientosController extends Controller
         $filtros = [
             'caja_id' => $_GET['caja_id'] ?? null,
             'tipo'    => $_GET['tipo'] ?? null,
+            'orden'   => (string) ($_GET['orden'] ?? ''),
+            'dir'     => ($_GET['dir'] ?? '') === 'asc' ? 'asc' : 'desc',
         ];
 
         $this->render('movimientos.index', [

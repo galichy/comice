@@ -26,6 +26,8 @@ class RecibosController extends Controller
             'estado'   => (string) ($_GET['estado'] ?? ''),
             'periodo'  => (string) ($_GET['periodo'] ?? ''),
             'socio_id' => (int) ($_GET['socio_id'] ?? 0) ?: '',
+            'orden'    => (string) ($_GET['orden'] ?? ''),
+            'dir'      => ($_GET['dir'] ?? '') === 'asc' ? 'asc' : (($_GET['dir'] ?? '') === 'desc' ? 'desc' : ''),
         ];
         $socioFiltro = $filtros['socio_id'] ? Socio::buscarPorId((int) $filtros['socio_id']) : null;
         $this->render('recibos.index', [

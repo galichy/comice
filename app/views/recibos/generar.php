@@ -27,8 +27,21 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
         </div>
     </div>
     <label>Concepto *</label>
-    <input type="text" name="concepto" maxlength="255" required list="lista-conceptos" autocomplete="off" value="<?= htmlspecialchars($datos['concepto']) ?>">
-    <datalist id="lista-conceptos"><?php foreach (\App\Models\ConceptoRecibo::todos() as $cr): ?><option value="<?= htmlspecialchars($cr['nombre']) ?>"><?php endforeach; ?></datalist>
+    <?php $conceptos = \App\Models\ConceptoRecibo::todos(); ?>
+    <?php if ($conceptos): ?>
+    <select id="elegir-concepto" aria-label="Elegir un concepto de la lista">
+        <option value="">— Elegir de la lista de conceptos —</option>
+        <?php foreach ($conceptos as $cr): ?><option value="<?= htmlspecialchars($cr['nombre']) ?>"><?= htmlspecialchars($cr['nombre']) ?></option><?php endforeach; ?>
+    </select>
+    <?php endif; ?>
+    <input type="text" id="campo-concepto" name="concepto" maxlength="255" required value="<?= htmlspecialchars($datos['concepto']) ?>">
+    <small class="ayuda">Elige uno de la lista o escribe el que quieras. La lista se edita en Administración → Conceptos de recibo.</small>
+    <script>
+        (function () {
+            var sel = document.getElementById('elegir-concepto'), campo = document.getElementById('campo-concepto');
+            if (sel) sel.addEventListener('change', function () { if (sel.value) { campo.value = sel.value; sel.value = ''; campo.focus(); } });
+        })();
+    </script>
 
     <label>Importe para los socios sin cuota habitual (€)</label>
     <input type="text" id="importe-base" name="importe_base" inputmode="decimal" maxlength="10" value="<?= htmlspecialchars($datos['importe_base']) ?>" placeholder="Opcional">
