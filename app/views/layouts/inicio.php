@@ -69,6 +69,7 @@ $v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
             <?= $enlace('/aniversarios', 'Najalot / Hilulot', 'fechas') ?>
             <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'secretaria'], true)): ?><?= $enlace('/shabat', 'Shabbat', 'fest') ?><?php endif; ?>
             <?= $enlace('/documentos', 'Documentos', 'docs') ?>
+            <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'tesorero', 'secretaria'], true)): ?><?= $enlace('/subvenciones', 'Subvenciones', 'docs') ?><?php endif; ?>
             <div class="grupo">Tesorería</div>
             <?= $enlace('/bancos', 'Bancos', 'bancos') ?>
             <?= $enlace('/cajas', 'Cajas', 'cajas') ?>

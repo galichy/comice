@@ -13,6 +13,8 @@ class PdfTexto
     public float $y = 0;
     /** Familia tipográfica: 'H' = Helvetica, 'T' = Times. */
     public string $familia = 'H';
+    /** Pie «Página X de N» en cada página (se desactiva cuando el PDF se une a otros). */
+    public bool $pie = true;
 
     public function __construct(?array $logoJpeg = null)
     {
@@ -128,7 +130,9 @@ class PdfTexto
             $conObj = $siguiente++;
             $kids[] = "$pagObj 0 R";
             $pie = sprintf("BT /F1 8 Tf 0.5 0.52 0.58 rg 56 36 Td (%s) Tj ET\n", self::cp('Página ' . ($i + 1) . ' de ' . $n));
-            $contenido .= $pie;
+            if ($this->pie) {
+                $contenido .= $pie;
+            }
             $objs[$pagObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 6 0 R /F4 7 0 R >> /ExtGState << /GS1 8 0 R >>' . $imgRef . " >> /Contents $conObj 0 R >>";
             $objs[$conObj] = '<< /Length ' . strlen($contenido) . " >>\nstream\n$contenido\nendstream";
         }

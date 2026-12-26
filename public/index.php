@@ -114,6 +114,16 @@ $router->post('/remesas/cerrar/{id}', 'RemesasController', 'cerrar');
 $router->post('/remesas/anular/{id}', 'RemesasController', 'anular');
 $router->get('/remesas/{id}', 'RemesasController', 'ver');
 
+$router->get('/subvenciones', 'SubvencionesController', 'index');
+$router->post('/subvenciones/abrir', 'SubvencionesController', 'abrirAnio');
+$router->get('/subvenciones/archivo/{id}', 'SubvencionesController', 'ver');
+$router->get('/subvenciones/gasto/{id}/editar', 'SubvencionesController', 'mostrarEditar');
+$router->post('/subvenciones/gasto/{id}/editar', 'SubvencionesController', 'actualizar');
+$router->post('/subvenciones/gasto/{id}/eliminar', 'SubvencionesController', 'eliminar');
+$router->get('/subvenciones/{anio}', 'SubvencionesController', 'anio');
+$router->post('/subvenciones/{anio}/crear', 'SubvencionesController', 'crear');
+$router->get('/subvenciones/{anio}/generar', 'SubvencionesController', 'mostrarGenerar');
+$router->post('/subvenciones/{anio}/generar', 'SubvencionesController', 'generar');
 $router->get('/documentos', 'DocumentosController', 'index');
 $router->get('/documentos/crear', 'DocumentosController', 'mostrarCrear');
 $router->post('/documentos/crear', 'DocumentosController', 'crear');
