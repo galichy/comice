@@ -99,6 +99,10 @@ $router->post('/recibos/anular/{id}', 'RecibosController', 'anular');
 $router->post('/recibos/deshacer/{id}', 'RecibosController', 'deshacer');
 $router->get('/recibos/pdf/{id}', 'RecibosController', 'pdf');
 
+$router->get('/vencimientos', 'VencimientosController', 'index');
+$router->get('/vencimientos/csv', 'VencimientosController', 'csv');
+$router->post('/vencimientos/cobrar', 'VencimientosController', 'cobrar');
+
 $router->get('/conceptos-recibo', 'ConceptosReciboController', 'index');
 $router->post('/conceptos-recibo/crear', 'ConceptosReciboController', 'crear');
 $router->post('/conceptos-recibo/importe/{id}', 'ConceptosReciboController', 'importe');

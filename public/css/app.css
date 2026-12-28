@@ -218,3 +218,18 @@ button.btn.btn-sec:hover, .btn.btn-sec:hover { box-shadow: none; background: #DD
 #cuadre.bien { color: var(--ok); }
 #cuadre.falta { color: var(--mal); }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ---------- vencimientos ---------- */
+th.num { text-align: right; }
+tfoot th { border-bottom: 0; border-top: 1px solid var(--linea); letter-spacing: 0; font-size: 14px; text-transform: none; color: var(--texto); }
+.grupo-venc td, tbody tr.grupo-venc:hover td { background: var(--azul-claro); }
+.tabla-venc tbody tr:last-child td { border-bottom: 1px solid #ECEFF8; }
+.tabla-venc input[type="checkbox"] { margin: 0; width: 18px; height: 18px; }
+.barra-cobro.activa { position: sticky; bottom: 0; z-index: 5; }
+.barra-cobro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); padding: 12px 16px; }
+.barra-cobro label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.barra-cobro input { width: auto; margin: 0; }
+.barra-cobro strong { flex: 1; min-width: 190px; }
+details > summary { cursor: pointer; font-weight: 700; color: var(--azul-oscuro); margin-top: 26px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media print { .no-imprimir { display: none !important; } .tabla-scroll { overflow: visible; box-shadow: none; } .grupo-venc { break-after: avoid; } }

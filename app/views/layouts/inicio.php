@@ -74,6 +74,7 @@ $v = '?v=' . (@filemtime(__DIR__ . '/../../../public/css/app.css') ?: 1);
             <?= $enlace('/bancos', 'Bancos', 'bancos') ?>
             <?= $enlace('/cajas', 'Cajas', 'cajas') ?>
             <?= $enlace('/recibos', 'Recibos', 'recibo') ?>
+            <?= $enlace('/vencimientos', 'Vencimientos', 'fechas') ?>
             <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'tesorero'], true)): ?><?= $enlace('/remesas', 'Remesas SEPA', 'mov') ?><?php endif; ?>
             <?php if (in_array($usuarioActual['rol_nombre'], ['administrador', 'tesorero', 'secretaria'], true)): ?><?= $enlace('/certificados', 'Certificados', 'docs') ?><?php endif; ?>
             <?= $enlace('/movimientos', 'Movimientos', 'mov') ?>
