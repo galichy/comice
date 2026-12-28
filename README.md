@@ -121,6 +121,7 @@ Menú **Tesorería → Recibos**.
 - **Estados**: pendiente → (enviado) → cobrado · impagado · anulado. Un recibo cobrado no se anula: primero se «deshace el cobro».
 - **Cobrar** (uno o varios marcados): se elige la caja/banco y la fecha; por cada recibo se crea una **entrada** en Movimientos (categoría «Cuota socio») y se actualiza el saldo de la caja. Todo en una transacción (o se cobran todos o ninguno).
 - **Deshacer cobro**: elimina ese movimiento (revierte el saldo) y el recibo vuelve a pendiente. Si alguien borra desde Movimientos el movimiento de un cobro, el recibo también vuelve a pendiente.
+- **Forma de pago** (`/recibos/forma-pago/{id}`): reparte el importe de un recibo en plazos (máx. 24), cada uno con vencimiento, forma de pago y caja/banco. Los plazos deben sumar el importe exacto. Marcar «Cobrado» y guardar crea la entrada en Movimientos de ese plazo; el recibo pasa a cobrado al cobrarse todos. Un recibo con plazos no entra en el cobro en lote ni en las remesas SEPA. Migración `018_recibo_plazos.sql`.
 - **PDF** de cada recibo (`/recibos/pdf/{id}`) con el logotipo, sin librerías externas.
 - Permisos: administrador, tesorero y secretaria gestionan; consulta solo ve.
 - Migración para una base ya creada: `migraciones/008_recibos.sql` (después de 005, 006 y 007).

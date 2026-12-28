@@ -18,8 +18,10 @@ $cuotaTxt = fn($v) => $v === null || $v === '' ? '' : number_format((float) $v, 
     <?php endif; ?>
     <?php if (!empty($omitidos)): ?> <?= $omitidos ?> omitido<?= $omitidos === 1 ? '' : 's' ?> por tener ya ese recibo (mismo periodo y concepto).<?php endif; ?>
     <a href="<?= Url::to('/recibos?periodo=' . rawurlencode($datos['periodo'])) ?>">Ver recibos del periodo</a>
+    <?php if (!empty($reciboId)): ?> · <a href="<?= Url::to('/recibos/forma-pago/' . (int) $reciboId) ?>">Indicar su forma de pago</a><?php endif; ?>
 </div>
-<script>setTimeout(function () { var e = document.getElementById('flash-generado'); if (e) e.hidden = true; }, 7000);</script>
+<?php if (empty($reciboId)): ?><script>setTimeout(function () { var e = document.getElementById('flash-generado'); if (e) e.hidden = true; }, 7000);</script>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php if (!empty($errores)): ?>

@@ -11,6 +11,7 @@ use PDO;
  * Estados: pendiente -> (enviado) -> cobrado | impagado; anulado = dado de baja sin cobrar.
  * Al cobrar se crea la entrada en Movimientos (y se actualiza el saldo de la caja);
  * al deshacer el cobro se elimina ese movimiento y el recibo vuelve a estar pendiente.
+ * Un recibo con forma de pago por plazos se cobra plazo a plazo (ver ReciboPlazo).
  */
 class Recibo
 {
@@ -25,8 +26,11 @@ class Recibo
     public const COBRABLES = ['pendiente', 'enviado', 'impagado'];
     public const POR_PAGINA = 50;
 
-    private const SELECT = 'SELECT r.*, s.nombre AS socio_nombre, s.apellidos AS socio_apellidos, s.numero_socio, s.telefono_movil, s.email AS socio_email
-                            FROM recibos r JOIN socios s ON s.id = r.socio_id';
+    private static function select(): string
+    {
+        return 'SELECT r.*, s.nombre AS socio_nombre, s.apellidos AS socio_apellidos, s.numero_socio, s.telefono_movil, s.email AS socio_email, '
+            . ReciboPlazo::sqlColumnas('r') . ' FROM recibos r JOIN socios s ON s.id = r.socio_id';
+    }
 
     // ------------------------------------------------------------------ consultas
 
@@ -43,7 +47,7 @@ class Recibo
         $pagina = max(1, $pagina);
         $limite = self::POR_PAGINA;
         $offset = ($pagina - 1) * $limite;
-        $stmt = $pdo->prepare(self::SELECT . " WHERE $where ORDER BY " . self::orden($f) . " LIMIT $limite OFFSET $offset");
+        $stmt = $pdo->prepare(self::select() . " WHERE $where ORDER BY " . self::orden($f) . " LIMIT $limite OFFSET $offset");
         $stmt->execute($params);
 
         return ['filas' => $stmt->fetchAll(), 'total' => $total, 'paginas' => max(1, (int) ceil($total / $limite))];
@@ -63,12 +67,15 @@ class Recibo
         };
     }
 
-    /** Totales por estado respetando el periodo / texto / socio (no el estado). */
+    /**
+     * Totales por estado respetando el periodo / texto / socio (no el estado).
+     * Lo cobrado en plazos de recibos aún abiertos cuenta como cobrado, no como pendiente.
+     */
     public static function resumen(array $f): array
     {
         [$where, $params] = self::condiciones($f, false);
         $stmt = Database::getConnection()->prepare(
-            "SELECT r.estado, COUNT(*) AS n, COALESCE(SUM(r.importe), 0) AS total
+            "SELECT r.estado, COUNT(*) AS n, COALESCE(SUM(r.importe), 0) AS total, COALESCE(SUM(" . ReciboPlazo::sqlCobrado('r') . "), 0) AS parcial
              FROM recibos r JOIN socios s ON s.id = r.socio_id WHERE $where GROUP BY r.estado"
         );
         $stmt->execute($params);
@@ -77,7 +84,12 @@ class Recibo
             $res[$e] = ['n' => 0, 'total' => 0.0];
         }
         foreach ($stmt->fetchAll() as $row) {
-            $res[$row['estado']] = ['n' => (int) $row['n'], 'total' => (float) $row['total']];
+            $abierto = in_array($row['estado'], self::COBRABLES, true);
+            $res[$row['estado']]['n'] = (int) $row['n'];
+            $res[$row['estado']]['total'] += (float) $row['total'] - ($abierto ? (float) $row['parcial'] : 0);
+            if ($abierto) {
+                $res['cobrado']['total'] += (float) $row['parcial'];
+            }
         }
         return $res;
     }
@@ -128,7 +140,7 @@ class Recibo
 
     public static function buscarPorId(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare(self::SELECT . ' WHERE r.id = :id LIMIT 1');
+        $stmt = Database::getConnection()->prepare(self::select() . ' WHERE r.id = :id LIMIT 1');
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;
     }
@@ -140,7 +152,7 @@ class Recibo
             return [];
         }
         $marcas = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::getConnection()->prepare(self::SELECT . " WHERE r.id IN ($marcas) ORDER BY s.apellidos, s.nombre");
+        $stmt = Database::getConnection()->prepare(self::select() . " WHERE r.id IN ($marcas) ORDER BY s.apellidos, s.nombre");
         $stmt->execute($ids);
         return $stmt->fetchAll();
     }
@@ -169,7 +181,7 @@ class Recibo
     /**
      * Crea un recibo por cada elemento de $items (['socio_id' => ..., 'importe' => ...]).
      * Un socio que ya tiene recibo vigente en ese periodo se omite (no se duplica).
-     * @return array ['creados' => int, 'omitidos' => int]
+     * @return array ['creados' => int, 'omitidos' => int, 'ultimo_id' => ?int]
      */
     public static function generarLote(array $items, string $periodo, string $concepto, string $fechaEmision): array
     {
@@ -185,6 +197,7 @@ class Recibo
                  VALUES (:numero, :socio, :periodo, :concepto, :importe, \'pendiente\', :fecha)'
             );
             $creados = 0;
+            $ultimoId = null;
             $omitidos = 0;
             foreach ($items as $it) {
                 if (isset($yaTienen[(int) $it['socio_id']])) {
@@ -200,6 +213,7 @@ class Recibo
                     'importe'  => $it['importe'],
                     'fecha'    => $fechaEmision,
                 ]);
+                $ultimoId = (int) $pdo->lastInsertId();
                 $creados++;
             }
             if ($creados > 0) {
@@ -209,7 +223,7 @@ class Recibo
                     . number_format($totalImp, 2, ',', '.') . ' €' . ($omitidos ? ' · ' . $omitidos . ' omitidos por duplicado' : ''));
             }
             $pdo->commit();
-            return ['creados' => $creados, 'omitidos' => $omitidos];
+            return ['creados' => $creados, 'omitidos' => $omitidos, 'ultimo_id' => $ultimoId];
         } catch (\Throwable $e) {
             $pdo->rollBack();
             throw $e;
@@ -228,9 +242,15 @@ class Recibo
 
     // ------------------------------------------------------------------ cobro
 
+    public static function cobrableDeUnaVez(array $r): bool
+    {
+        return in_array($r['estado'], self::COBRABLES, true) && !(int) $r['n_plazos'];
+    }
+
     /**
      * Cobra los recibos indicados: crea una entrada en Movimientos por cada uno (categoría «Cuota socio»),
      * actualiza el saldo de la caja y deja el recibo como cobrado. Todo o nada.
+     * Los recibos repartidos en plazos se ignoran: se cobran desde su forma de pago.
      * @return int cuántos se han cobrado (los que no eran cobrables se ignoran)
      */
     public static function cobrar(array $ids, int $cajaId, string $fecha, int $usuarioId): int
@@ -242,7 +262,7 @@ class Recibo
         }
         try {
             $cat = $pdo->query("SELECT id FROM categorias_movimiento WHERE nombre = 'Cuota socio' AND tipo = 'entrada' LIMIT 1")->fetchColumn();
-            $sel = $pdo->prepare(self::SELECT . ' WHERE r.id = :id FOR UPDATE');
+            $sel = $pdo->prepare(self::select() . ' WHERE r.id = :id FOR UPDATE');
             $upd = $pdo->prepare(
                 "UPDATE recibos SET estado = 'cobrado', movimiento_id = :mov, fecha_cobro = :fecha WHERE id = :id"
             );
@@ -250,7 +270,7 @@ class Recibo
             foreach (array_unique(array_map('intval', $ids)) as $id) {
                 $sel->execute(['id' => $id]);
                 $r = $sel->fetch();
-                if (!$r || !in_array($r['estado'], self::COBRABLES, true)) {
+                if (!$r || !self::cobrableDeUnaVez($r)) {
                     continue;
                 }
                 $concepto = mb_substr('Recibo ' . $r['numero'] . ' · ' . ($r['concepto'] ?: $r['periodo'])
@@ -285,10 +305,24 @@ class Recibo
     public static function deshacerCobro(int $id): bool
     {
         $r = self::buscarPorId($id);
-        if (!$r || $r['estado'] !== 'cobrado' || !$r['movimiento_id']) {
+        if (!$r || $r['estado'] !== 'cobrado') {
             return false;
         }
-        Movimiento::eliminar((int) $r['movimiento_id']);
+        $movs = array_filter(array_merge([$r['movimiento_id']], array_column(ReciboPlazo::deRecibo($id), 'movimiento_id')));
+        if (!$movs) {
+            return false;
+        }
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            foreach ($movs as $m) {
+                Movimiento::eliminar((int) $m);
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
         Auditoria::registrar('estado', 'recibo', $id, 'Cobro deshecho del recibo ' . $r['numero'] . ' (' . $r['socio_apellidos'] . ', ' . $r['socio_nombre'] . ')');
         return true;
     }
@@ -320,9 +354,13 @@ class Recibo
         return self::cambiarEstado($id, ['impagado', 'anulado'], 'pendiente');
     }
 
-    /** Un recibo cobrado no se anula: primero hay que deshacer el cobro. */
+    /** Un recibo cobrado (entero o algún plazo) no se anula: primero hay que deshacer el cobro. */
     public static function anular(int $id): bool
     {
+        $r = self::buscarPorId($id);
+        if (!$r || (int) $r['n_plazos_cobrados'] > 0) {
+            return false;
+        }
         return self::cambiarEstado($id, ['pendiente', 'enviado', 'impagado'], 'anulado');
     }
 }

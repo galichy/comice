@@ -37,6 +37,7 @@ $avisos = [
 ];
 $errores = [
     'nada_que_cobrar'   => 'No hay recibos cobrables en la selección.',
+    'falta_migracion'   => 'Antes de usar la forma de pago hay que aplicar la actualización pendiente en Administración → Actualizar BD.',
     'estado_no_valido'  => 'Esa operación no es posible con el estado actual del recibo.',
 ];
 ?>
@@ -109,7 +110,7 @@ $errores = [
     </thead>
     <tbody>
     <?php if (!$filas): ?><tr><td colspan="8" class="vacio">No hay recibos<?= $hayFiltros ? ' con estos filtros' : ' todavía' ?>.</td></tr><?php endif; ?>
-    <?php foreach ($filas as $r): $cobrable = in_array($r['estado'], Recibo::COBRABLES, true); ?>
+    <?php foreach ($filas as $r): $cobrable = Recibo::cobrableDeUnaVez($r); $conPlazos = (int) $r['n_plazos'] > 0; $abierto = in_array($r['estado'], Recibo::COBRABLES, true); ?>
         <tr>
             <?php if ($gestiona): ?>
                 <td><?php if ($cobrable): ?><input type="checkbox" name="ids[]" form="lote" value="<?= $r['id'] ?>" class="cobrable" aria-label="Seleccionar <?= htmlspecialchars($r['numero']) ?>"><?php endif; ?></td>
@@ -121,21 +122,26 @@ $errores = [
             <td><?= $fecha($r['fecha_emision']) ?></td>
             <td style="text-align:right" class="num"><?= $eur($r['importe']) ?></td>
             <td><span class="etiqueta <?= $clases[$r['estado']] ?>"><?= Recibo::ESTADOS[$r['estado']] ?></span>
-                <?php if ($r['estado'] === 'cobrado'): ?><br><small class="nota"><?= $fecha($r['fecha_cobro']) ?></small><?php endif; ?></td>
+                <?php if ($r['estado'] === 'cobrado'): ?><br><small class="nota"><?= $fecha($r['fecha_cobro']) ?></small><?php endif; ?>
+                <?php if ($conPlazos && $abierto): $vencido = $r['prox_vencimiento'] < date('Y-m-d'); ?>
+                    <br><small class="nota"><?= (int) $r['n_plazos_cobrados'] ?> de <?= (int) $r['n_plazos'] ?> plazo<?= (int) $r['n_plazos'] === 1 ? '' : 's' ?> · quedan <?= $eur($r['importe'] - $r['plazos_cobrado']) ?></small>
+                    <br><small class="nota"<?= $vencido ? ' style="color:var(--mal);font-weight:700"' : '' ?>><?= $vencido ? 'Vencido el' : 'Próximo:' ?> <?= $fecha($r['prox_vencimiento']) ?></small>
+                <?php endif; ?></td>
             <td>
                 <?php if ($gestiona): ?>
-                    <?php if ($cobrable): ?><a href="<?= Url::to('/recibos/cobrar?ids[]=' . $r['id']) ?>">Cobrar</a><?php endif; ?>
+                    <?php if ($cobrable): ?><a href="<?= Url::to('/recibos/cobrar?ids[]=' . $r['id']) ?>">Cobrar</a> ·<?php endif; ?>
+                    <?php if ($abierto || $conPlazos): ?><a href="<?= Url::to('/recibos/forma-pago/' . $r['id']) ?>">Forma de pago</a><?php endif; ?>
                     <?php if (in_array($r['estado'], ['pendiente', 'enviado'], true)): ?>
                         · <?= Html::botonPost(Url::to('/recibos/impagado/' . $r['id']), 'Impagado', 'Marcar el recibo ' . $r['numero'] . ' como impagado?') ?>
                     <?php endif; ?>
                     <?php if (in_array($r['estado'], ['impagado', 'anulado'], true)): ?>
                         · <?= Html::botonPost(Url::to('/recibos/reabrir/' . $r['id']), 'Reabrir', '') ?>
                     <?php endif; ?>
-                    <?php if (in_array($r['estado'], ['pendiente', 'enviado', 'impagado'], true)): ?>
+                    <?php if ($abierto && !(int) $r['n_plazos_cobrados']): ?>
                         · <?= Html::botonPost(Url::to('/recibos/anular/' . $r['id']), 'Anular', 'Anular el recibo ' . $r['numero'] . '? Dejará de contar como cuota pendiente.') ?>
                     <?php endif; ?>
                     <?php if ($r['estado'] === 'cobrado'): ?>
-                        <?= Html::botonPost(Url::to('/recibos/deshacer/' . $r['id']), 'Deshacer cobro', 'Deshacer el cobro de ' . $r['numero'] . '? Se eliminará el movimiento de entrada asociado y se revertirá el saldo de la caja.') ?>
+                        <?= $conPlazos ? '· ' : '' ?><?= Html::botonPost(Url::to('/recibos/deshacer/' . $r['id']), 'Deshacer cobro', 'Deshacer el cobro de ' . $r['numero'] . '? ' . ($conPlazos ? 'Se eliminarán los movimientos de todos sus plazos y se revertirán los saldos.' : 'Se eliminará el movimiento de entrada asociado y se revertirá el saldo de la caja.')) ?>
                     <?php endif; ?>
                 <?php endif; ?>
             </td>

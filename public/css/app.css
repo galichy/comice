@@ -201,3 +201,20 @@ button.enlace:hover { text-decoration: underline; }
 button.btn.btn-sec, .btn.btn-sec { background: var(--azul-claro); color: var(--azul-oscuro); box-shadow: none; }
 button.btn.btn-sec:hover, .btn.btn-sec:hover { box-shadow: none; background: #DDE5FB; transform: none; }
 [hidden] { display: none !important; }
+
+/* ---------- forma de pago (plazos de un recibo) ---------- */
+.tabla-plazos td { padding: 8px 10px; }
+.tabla-plazos th { padding: 12px 10px; }
+.tabla-plazos input, .tabla-plazos select { margin-top: 0; padding: 8px 10px; }
+.tabla-plazos .venc, .tabla-plazos .fcob { width: 150px; }
+.tabla-plazos .imp { width: 110px; }
+.tabla-plazos select { min-width: 140px; }
+.tabla-plazos .celda-cobro { white-space: nowrap; }
+.tabla-plazos .celda-cobro input[type="checkbox"] { margin: 0 6px 0 0; }
+.tabla-plazos .fcob { display: block; margin-top: 6px; }
+.tabla-plazos .quitar { padding: 6px 8px; color: var(--mal); }
+.reparto-rapido, .pie-plazos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 14px 0; }
+.reparto-rapido input { width: 76px; margin: 0; }
+#cuadre.bien { color: var(--ok); }
+#cuadre.falta { color: var(--mal); }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }

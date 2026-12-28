@@ -144,6 +144,7 @@ class Movimiento
                         estado = IF(fecha_envio IS NULL, 'pendiente', 'enviado')
                  WHERE movimiento_id = :id"
             )->execute(['id' => $id]);
+            ReciboPlazo::liberarMovimiento($pdo, $id);
 
             // Efecto inverso al que tuvo al crearse
             $tipoInverso = $mov['tipo'] === 'entrada' ? 'salida' : 'entrada';

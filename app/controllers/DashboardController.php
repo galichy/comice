@@ -34,11 +34,12 @@ class DashboardController extends Controller
         $impagados = [];
         $remesasAbiertas = 0;
         try {
-            foreach ($pdo->query("SELECT CASE WHEN estado = 'impagado' THEN 'impagado' ELSE 'pendiente' END AS g, COUNT(*) n, COALESCE(SUM(importe),0) t
-                                  FROM recibos WHERE estado IN ('pendiente','enviado','impagado') GROUP BY g")->fetchAll() as $r) {
+            $cob = \App\Models\ReciboPlazo::sqlCobrado('r');   // lo ya cobrado en plazos no está pendiente
+            foreach ($pdo->query("SELECT CASE WHEN estado = 'impagado' THEN 'impagado' ELSE 'pendiente' END AS g, COUNT(*) n, COALESCE(SUM(importe - $cob),0) t
+                                  FROM recibos r WHERE estado IN ('pendiente','enviado','impagado') GROUP BY g")->fetchAll() as $r) {
                 $recibos[$r['g']] = ['n' => (int) $r['n'], 'total' => (float) $r['t']];
             }
-            $impagados = $pdo->query("SELECT r.id, r.numero, r.importe, r.fecha_emision, s.nombre, s.apellidos FROM recibos r JOIN socios s ON s.id = r.socio_id
+            $impagados = $pdo->query("SELECT r.id, r.numero, r.importe - $cob AS importe, r.fecha_emision, s.nombre, s.apellidos FROM recibos r JOIN socios s ON s.id = r.socio_id
                                       WHERE r.estado = 'impagado' ORDER BY r.fecha_emision, r.id LIMIT 5")->fetchAll();
             $remesasAbiertas = (int) $pdo->query("SELECT COUNT(*) FROM remesas WHERE estado = 'generada'")->fetchColumn();
         } catch (\Throwable $e) {

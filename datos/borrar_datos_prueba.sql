@@ -11,6 +11,7 @@ TRUNCATE TABLE envios_log;
 TRUNCATE TABLE ocurrencias_recordatorio;
 TRUNCATE TABLE certificados;
 TRUNCATE TABLE auditoria;
+TRUNCATE TABLE recibo_plazos;
 TRUNCATE TABLE recibos;
 TRUNCATE TABLE remesas;
 TRUNCATE TABLE movimientos;

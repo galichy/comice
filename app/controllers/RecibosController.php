@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\Caja;
 use App\Models\Recibo;
+use App\Models\ReciboPlazo;
 use App\Models\Socio;
 use App\Services\ReciboPdf;
 
@@ -76,7 +77,7 @@ class RecibosController extends Controller
                 $datos['fecha_emision'] = $f;
             }
             $extra = ['errores' => [], 'datos' => $datos, 'marcados' => [], 'importes' => [],
-                'creados' => (int) ($_GET['n'] ?? 0), 'omitidos' => (int) ($_GET['omitidos'] ?? 0)];
+                'creados' => (int) ($_GET['n'] ?? 0), 'omitidos' => (int) ($_GET['omitidos'] ?? 0), 'reciboId' => (int) ($_GET['recibo'] ?? 0)];
         }
         $this->render('recibos.generar', $this->datosGenerar($extra));
     }
@@ -164,6 +165,7 @@ class RecibosController extends Controller
         $this->redirigir('/recibos/generar?' . http_build_query([
             'ok' => 'generados', 'n' => $res['creados'], 'omitidos' => $res['omitidos'],
             'periodo' => $d['periodo'], 'concepto' => $d['concepto'], 'fecha' => $d['fecha_emision'],
+            'recibo' => $res['creados'] === 1 ? $res['ultimo_id'] : null,
         ]));
     }
 
@@ -175,7 +177,7 @@ class RecibosController extends Controller
         $this->requerirRol(self::ROLES_GESTION);
         $ids = $_GET['ids'] ?? [];
         $recibos = is_array($ids) ? Recibo::buscarPorIds($ids) : [];
-        $cobrables = array_values(array_filter($recibos, fn($r) => in_array($r['estado'], Recibo::COBRABLES, true)));
+        $cobrables = array_values(array_filter($recibos, [Recibo::class, 'cobrableDeUnaVez']));
         if (!$cobrables) {
             $this->redirigir('/recibos?error=nada_que_cobrar');
         }
@@ -207,7 +209,7 @@ class RecibosController extends Controller
             $errores[] = 'La fecha de cobro no puede ser futura.';
         }
         if ($errores) {
-            $recibos = array_values(array_filter(Recibo::buscarPorIds($ids), fn($r) => in_array($r['estado'], Recibo::COBRABLES, true)));
+            $recibos = array_values(array_filter(Recibo::buscarPorIds($ids), [Recibo::class, 'cobrableDeUnaVez']));
             if (!$recibos) {
                 $this->redirigir('/recibos?error=nada_que_cobrar');
             }
@@ -222,6 +224,132 @@ class RecibosController extends Controller
 
         $n = Recibo::cobrar($ids, $cajaId, $fecha, $this->usuarioId());
         $this->redirigir($n > 0 ? '/recibos?ok=cobrados&n=' . $n : '/recibos?error=nada_que_cobrar');
+    }
+
+    // ------------------------------------------------------------ forma de pago (plazos)
+
+    public function mostrarFormaPago(string $id): void
+    {
+        $this->requerirLogin();
+        $this->vistaFormaPago((int) $id);
+    }
+
+    private function vistaFormaPago(int $id, array $errores = [], ?array $enviados = null): void
+    {
+        $r = Recibo::buscarPorId($id);
+        if (!$r) {
+            $this->redirigir('/recibos');
+        }
+        if (!ReciboPlazo::disponible()) {
+            $this->redirigir('/recibos?error=falta_migracion');
+        }
+        $plazos = ReciboPlazo::deRecibo($id);
+        $pendientes = array_values(array_filter($plazos, fn($p) => $p['fecha_cobro'] === null));
+        $gestiona = in_array(\App\Core\Auth::usuarioActual()['rol_nombre'] ?? '', self::ROLES_GESTION, true);
+        $impedimento = ReciboPlazo::impedimento($r);
+        $enUso = array_column($pendientes, 'caja_id');
+        $this->render('recibos.forma_pago', [
+            'r'           => $r,
+            'plazos'      => $plazos,
+            'gestiona'    => $gestiona,
+            'impedimento' => $impedimento,
+            'cajas'       => array_values(array_filter(Caja::listarTodas(), fn($c) => $c['activa'] || in_array($c['id'], $enUso))),
+            'errores'     => $errores,
+            'aviso'       => (string) ($_GET['ok'] ?? ''),
+            'error'       => (string) ($_GET['error'] ?? ''),
+            'cantidad'    => (int) ($_GET['n'] ?? 0),
+            'filas'       => $enviados ?? array_map(fn($p) => [
+                'vencimiento' => $p['vencimiento'], 'importe' => number_format((float) $p['importe'], 2, ',', ''),
+                'forma' => $p['forma_pago'], 'caja' => (string) $p['caja_id'], 'cobrado' => false, 'fecha_cobro' => '',
+            ], $pendientes),
+        ]);
+    }
+
+    /** «1.234,56», «1234,56» o «1234.56» en céntimos; null si no es un importe positivo. */
+    private static function leerImporte(string $t): ?int
+    {
+        $t = str_replace([' ', '€'], '', trim($t));
+        if (str_contains($t, ',')) {
+            $t = str_replace(',', '.', str_replace('.', '', $t));
+        }
+        if (!preg_match('/^\d{1,8}(\.\d{1,2})?$/', $t)) {
+            return null;
+        }
+        $c = ReciboPlazo::centimos($t);
+        return $c > 0 ? $c : null;
+    }
+
+    private static function fechaValida(string $f): bool
+    {
+        $d = \DateTime::createFromFormat('Y-m-d', $f);
+        return $d && $d->format('Y-m-d') === $f;
+    }
+
+    public function guardarFormaPago(string $id): void
+    {
+        $this->requerirRol(self::ROLES_GESTION);
+        if (!ReciboPlazo::disponible()) {
+            $this->redirigir('/recibos?error=falta_migracion');
+        }
+        $errores = [];
+        $plazos = [];
+        $filas = [];
+        $n = 0;
+        foreach (is_array($_POST['plazo'] ?? null) ? $_POST['plazo'] : [] as $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            $n++;
+            $v = fn(string $k): string => is_string($p[$k] ?? null) ? trim($p[$k]) : '';
+            $f = ['vencimiento' => $v('vencimiento'), 'importe' => $v('importe'), 'forma' => $v('forma'), 'caja' => $v('caja'),
+                  'cobrado' => $v('cobrado') === '1', 'fecha_cobro' => $v('fecha_cobro')];
+            $filas[] = $f;
+            $c = self::leerImporte($f['importe']);
+            $caja = Caja::buscarPorId((int) $f['caja']);
+            if (!self::fechaValida($f['vencimiento'])) {
+                $errores[] = "Plazo $n: la fecha de vencimiento no es válida.";
+            }
+            if ($c === null) {
+                $errores[] = "Plazo $n: el importe debe ser mayor que 0, con dos decimales como máximo.";
+            }
+            if (!isset(ReciboPlazo::FORMAS[$f['forma']])) {
+                $errores[] = "Plazo $n: elige la forma de pago.";
+            }
+            if (!$caja || !$caja['activa']) {
+                $errores[] = "Plazo $n: elige una caja o banco activo.";
+            }
+            if ($f['cobrado'] && (!self::fechaValida($f['fecha_cobro']) || $f['fecha_cobro'] > date('Y-m-d', strtotime('+1 day')))) {
+                $errores[] = "Plazo $n: la fecha de cobro no es válida o es futura.";
+            }
+            $plazos[] = ['vencimiento' => $f['vencimiento'], 'centimos' => (int) $c, 'forma' => $f['forma'],
+                'caja_id' => (int) $f['caja'], 'fecha_cobro' => $f['cobrado'] ? $f['fecha_cobro'] : null];
+        }
+        if (!$errores) {
+            try {
+                $cobrados = ReciboPlazo::guardar((int) $id, $plazos, $this->usuarioId());
+                $this->redirigir('/recibos/forma-pago/' . (int) $id . '?ok=guardado&n=' . $cobrados);
+                return;
+            } catch (\DomainException $e) {
+                $errores[] = $e->getMessage();
+            }
+        }
+        $this->vistaFormaPago((int) $id, $errores, $filas);
+    }
+
+    public function quitarFormaPago(string $id): void
+    {
+        $this->requerirRol(self::ROLES_GESTION);
+        $this->redirigir('/recibos/forma-pago/' . (int) $id . (ReciboPlazo::quitar((int) $id) ? '?ok=quitado' : '?error=no_quitado'));
+    }
+
+    public function deshacerPlazo(string $plazoId): void
+    {
+        $this->requerirRol(self::ROLES_GESTION);
+        $p = ReciboPlazo::buscar((int) $plazoId);
+        if (!$p) {
+            $this->redirigir('/recibos?error=estado_no_valido');
+        }
+        $this->redirigir('/recibos/forma-pago/' . (int) $p['recibo_id'] . (ReciboPlazo::deshacer($p) ? '?ok=deshecho' : '?error=no_deshecho'));
     }
 
     // ------------------------------------------------------------ cambios de estado (POST)
@@ -249,7 +377,7 @@ class RecibosController extends Controller
             die('Recibo no encontrado.');
         }
         $config = require __DIR__ . '/../config/config.php';
-        $pdf = ReciboPdf::generar($r, (string) $config['app']['nombre'], __DIR__ . '/../../public/img/logo.png');
+        $pdf = ReciboPdf::generar($r, (string) $config['app']['nombre'], __DIR__ . '/../../public/img/logo.png', ReciboPlazo::deRecibo((int) $id));
         $nombre = preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($r['numero'] ?: 'recibo_' . $r['id'])) . '.pdf';
         header('Content-Type: application/pdf');
         header('Content-Disposition: inline; filename="' . $nombre . '"');

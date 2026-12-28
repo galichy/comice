@@ -58,14 +58,19 @@ class ReciboPdf
      * @param array  $r      fila de Recibo::buscarPorId
      * @param string $nombre nombre de la entidad
      * @param string $logo   ruta del logotipo PNG
+     * @param array  $plazos filas de ReciboPlazo::deRecibo (se detallan en la mitad inferior)
      */
-    public static function generar(array $r, string $nombre, string $logo): string
+    public static function generar(array $r, string $nombre, string $logo, array $plazos = []): string
     {
         $eur = number_format((float) $r['importe'], 2, ',', '.') . ' EUR';
         $fecha = fn($f) => $f ? date('d/m/Y', strtotime($f)) : '';
         $estados = ['pendiente' => 'PENDIENTE DE COBRO', 'enviado' => 'PENDIENTE DE COBRO', 'impagado' => 'IMPAGADO',
                     'cobrado' => 'COBRADO', 'anulado' => 'ANULADO'];
         $estado = $estados[$r['estado']] ?? strtoupper($r['estado']);
+
+        if ($estado === 'PENDIENTE DE COBRO' && array_filter(array_column($plazos, 'fecha_cobro'))) {
+            $estado = 'COBRADO EN PARTE';
+        }
 
         $c = '';                       // contenido de la página
         $texto = function (float $x, float $y, string $t, float $tam = 11, bool $neg = false, array $rgb = [0.1, 0.1, 0.2]) use (&$c) {
@@ -134,6 +139,24 @@ class ReciboPdf
         }
         $linea($izq, 440, $der, 440, [0.85, 0.87, 0.92], 0.5);
         $texto($izq, 426, 'Documento generado el ' . date('d/m/Y') . ' · ' . $nombre, 8, false, [0.5, 0.52, 0.58]);
+
+        if ($plazos) {
+            $texto($izq, 396, 'Forma de pago', 12, true, [0.05, 0.16, 0.36]);
+            $cols = [$izq, $izq + 30, $izq + 120, $izq + 215, $izq + 330];
+            foreach (['Nº', 'VENCIMIENTO', 'IMPORTE', 'FORMA DE PAGO', 'SITUACIÓN'] as $i => $t) {
+                $texto($cols[$i], 378, $t, 8, true, [0.45, 0.48, 0.55]);
+            }
+            $linea($izq, 372, $der, 372);
+            foreach (array_values($plazos) as $i => $p) {
+                $yp = 359 - $i * 13.5;
+                $texto($cols[0], $yp, (string) ($i + 1), 9.5);
+                $texto($cols[1], $yp, $fecha($p['vencimiento']), 9.5);
+                $texto($cols[2], $yp, number_format((float) $p['importe'], 2, ',', '.') . ' EUR', 9.5);
+                $texto($cols[3], $yp, \App\Models\ReciboPlazo::FORMAS[$p['forma_pago']] ?? $p['forma_pago'], 9.5);
+                $texto($cols[4], $yp, $p['fecha_cobro'] ? 'Cobrado el ' . $fecha($p['fecha_cobro']) : 'Pendiente', 9.5, false,
+                    $p['fecha_cobro'] ? [0.06, 0.45, 0.28] : [0.6, 0.4, 0.05]);
+            }
+        }
 
         // ---- Estructura PDF ----
         $objs = [];

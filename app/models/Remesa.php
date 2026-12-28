@@ -46,6 +46,8 @@ class Remesa
      */
     public static function candidatos(): array
     {
+        // Los recibos repartidos en plazos no se domicilian: se cobran desde su forma de pago
+        $sinPlazos = ReciboPlazo::disponible() ? 'AND NOT EXISTS (SELECT 1 FROM recibo_plazos p WHERE p.recibo_id = r.id)' : '';
         $rows = Database::getConnection()->query(
             "SELECT r.*, s.nombre AS socio_nombre, s.apellidos AS socio_apellidos, s.numero_socio,
                     c.iban, c.mandato_sepa, c.fecha_firma_mandato
@@ -55,6 +57,7 @@ class Remesa
              LEFT JOIN remesas m ON m.id = r.remesa_id
              WHERE r.estado IN ('pendiente','enviado','impagado')
                AND (r.remesa_id IS NULL OR m.estado <> 'generada')
+               $sinPlazos
              ORDER BY s.apellidos, s.nombre, r.id"
         )->fetchAll();
         $ok = [];
